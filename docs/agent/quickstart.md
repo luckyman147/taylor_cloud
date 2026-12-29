@@ -58,9 +58,23 @@ cp apps/backend/.env.example apps/backend/.env
 cp apps/frontend/.env.sample apps/frontend/.env.local
 ```
 
+Key auth vars (backend `.env` + frontend `.env.local` must agree on the JWT secret):
+
+```bash
+AUTH_ENABLED=true        # false (default) = single-user mode, no login
+AUTH_JWT_SECRET=...      # >= 32 chars; byte-identical in apps/frontend/.env.local
+OWNER_INITIAL_PASSWORD=  # optional; otherwise generated + printed ONCE at first boot
+GOOGLE_CLIENT_ID/SECRET  # optional Google login; GITHUB_CLIENT_ID/SECRET for GitHub App
+```
+
+Email verification activates automatically when the owner configures SMTP under
+Settings (no env vars) — until then accounts are verified at registration.
+
 ## First-Time Setup
 
-1. Open http://localhost:5173/settings
-2. Select AI provider + enter API key
-3. Click "Test Connection"
-4. Upload your first resume!
+1. First boot creates the owner account (`owner` + password from
+   `OWNER_INITIAL_PASSWORD`, or a generated one printed **once** in the backend log).
+2. Open http://localhost:5173/login and sign in.
+3. Select AI provider + enter API key in Settings.
+4. Click "Test Connection"
+5. Upload your first resume!

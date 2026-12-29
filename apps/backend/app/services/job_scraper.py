@@ -51,7 +51,7 @@ def _register_adapters(manager: MCPManager) -> None:
     from app.services.mcp.rss import RSSAdapter
     from app.services.mcp.exa import ExaAdapter
     from app.services.mcp.web import WebAdapter
-    from app.services.mcp.crawl4ai import Crawl4AIAdapter
+    from app.services.mcp.page_fetch import PageFetchAdapter
     from app.services.mcp.github import GitHubAdapter
     from app.services.mcp.tunisian import TunisianFreelanceAdapter
     from app.services.mcp.remote_freelance import RemoteFreelanceAdapter
@@ -61,7 +61,7 @@ def _register_adapters(manager: MCPManager) -> None:
     manager.register(RSSAdapter())
     manager.register(ExaAdapter())
     manager.register(WebAdapter())
-    manager.register(Crawl4AIAdapter())
+    manager.register(PageFetchAdapter())
     manager.register(GitHubAdapter())
     manager.register(TunisianFreelanceAdapter())
     manager.register(RemoteFreelanceAdapter())
@@ -98,7 +98,7 @@ async def search_jobs(request: JobSearchRequest) -> JobSearchResponse:
         return cached
 
     # Search all MCPs
-    all_jobs, mcp_status = await manager.search_all(keywords, filters)
+    all_jobs, mcp_status = await manager.search_all(keywords, filters, sources=request.sources or None)
 
     # Deduplicate
     deduped = _deduplicate(all_jobs)

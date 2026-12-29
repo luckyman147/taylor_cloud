@@ -16,6 +16,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.auth.context import get_user_id
+from app.config import settings
 from app.database import db
 
 logger = logging.getLogger(__name__)
@@ -39,6 +41,18 @@ class Chunk:
     metadata: dict[str, Any]
     source_id: str = ""
     source_type: str = ""  # "resume" | "job" | "memory" | "skill"
+
+
+def _stamp_owner(chunks: list[Chunk], record: dict[str, Any]) -> None:
+    """Tag chunks with their source row's owner (plan §6.3).
+
+    The owner comes from the **record**, never the ContextVar: lifespan
+    indexing runs with no identity, and each chunk must still belong to
+    whoever owns the underlying row.
+    """
+    owner = record.get("user_id")
+    for chunk in chunks:
+        chunk.metadata["user_id"] = owner
 
 
 def chunk_resume(resume_data: dict[str, Any], resume_id: str = "") -> list[Chunk]:
@@ -335,37 +349,68 @@ async def rerank_chunks(
 ) -> list[Chunk]:
     """Re-rank chunks using the LLM as a relevance scorer.
 
-    For small candidate sets (<8), skips reranking and returns as-is.
+    All candidates are scored in ONE batched call (the old implementation
+    spent one LLM call per chunk — up to 20 per source, twice per chat turn).
+    For small candidate sets (<= top_k), skips reranking and returns as-is.
     """
     if len(chunks) <= top_k:
         return chunks
 
-    # Score each chunk with the LLM
-    scored: list[tuple[float, Chunk]] = []
-    for chunk in chunks[:20]:  # cap at 20 to limit LLM calls
-        score = await _score_relevance(query, chunk.text)
-        scored.append((score, chunk))
-
-    scored.sort(key=lambda x: x[0], reverse=True)
+    candidates = chunks[:20]  # cap to keep one batched prompt bounded
+    scores = await _score_relevance_batch(query, [c.text for c in candidates])
+    scored = sorted(zip(scores, candidates), key=lambda pair: pair[0], reverse=True)
     return [chunk for _, chunk in scored[:top_k]]
 
 
-async def _score_relevance(query: str, document: str) -> float:
-    """Score relevance of a document to a query (0-10 scale) using the LLM."""
+_RERANK_DOC_CHARS = 400
+
+
+async def _score_relevance_batch(query: str, documents: list[str]) -> list[float]:
+    """Score every document against the query (0-10) in a single LLM call.
+
+    Returns neutral 5.0 scores on any failure, matching the old per-chunk
+    scorer's fallback so a failed rerank degrades to the hybrid order.
+    """
+    if not documents:
+        return []
+    listing = "\n".join(
+        f"{i + 1}. {doc[:_RERANK_DOC_CHARS]}" for i, doc in enumerate(documents)
+    )
+    prompt = (
+        "Score the relevance of each document to the query on a 0-10 scale "
+        "(10 = directly about the query). "
+        "Return ONLY a JSON array of numbers, one per document, in the same order.\n\n"
+        f"Query: {query}\n\nDocuments:\n{listing}\n\nScores:"
+    )
     try:
         from app.llm import complete
-        score_text = await complete(
-            prompt=f"Score the relevance of this document to the query. Return ONLY a number 0-10.\n\nQuery: {query}\nDocument: {document[:400]}\n\nScore:",
-            max_tokens=5,
-            temperature=0.0,
-        )
-        # Extract numeric score
-        match = re.search(r"(\d+(?:\.\d+)?)", score_text.strip())
-        if match:
-            return min(float(match.group(1)), 10.0)
+
+        text = await complete(prompt=prompt, max_tokens=150, temperature=0.0)
+        parsed = _parse_rerank_scores(str(text), len(documents))
+        if parsed is not None:
+            return parsed
     except Exception:
-        pass
-    return 5.0  # neutral score on failure
+        logger.debug("Batched rerank scoring failed; using neutral scores", exc_info=True)
+    return [5.0] * len(documents)
+
+
+def _parse_rerank_scores(text: str, expected: int) -> list[float] | None:
+    """Parse a JSON array of scores (falling back to sequential numbers)."""
+    match = re.search(r"\[[^\]]*\]", text)
+    if match:
+        try:
+            data = json.loads(match.group(0))
+        except ValueError:
+            data = None
+        if isinstance(data, list) and len(data) == expected:
+            try:
+                return [min(float(v), 10.0) for v in data]
+            except (TypeError, ValueError):
+                return None
+    numbers = re.findall(r"\d+(?:\.\d+)?", text)
+    if len(numbers) >= expected:
+        return [min(float(n), 10.0) for n in numbers[:expected]]
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -450,6 +495,7 @@ class RAGIndex:
             processed = resume.get("processed_data") or {}
             chunks = chunk_resume(processed, resume.get("resume_id", ""))
             if chunks:
+                _stamp_owner(chunks, resume)
                 embeddings = await embed_batch([c.text for c in chunks])
                 for chunk, emb in zip(chunks, embeddings):
                     await db.update_resume_embedding(
@@ -462,6 +508,7 @@ class RAGIndex:
         for job in unembedded:
             chunks = chunk_job(job)
             if chunks:
+                _stamp_owner(chunks, job)
                 embeddings = await embed_batch([c.text for c in chunks])
                 for chunk, emb in zip(chunks, embeddings):
                     await db.update_job_embedding(
@@ -474,6 +521,7 @@ class RAGIndex:
         for mem in unembedded:
             chunks = chunk_memory(mem)
             if chunks:
+                _stamp_owner(chunks, mem)
                 embeddings = await embed_batch([c.text for c in chunks])
                 for chunk, emb in zip(chunks, embeddings):
                     await db.update_memory_embedding(
@@ -486,6 +534,7 @@ class RAGIndex:
         for skill in unembedded:
             chunks = chunk_skill(skill)
             if chunks:
+                _stamp_owner(chunks, skill)
                 embeddings = await embed_batch([c.text for c in chunks])
                 for chunk, emb in zip(chunks, embeddings):
                     await db.update_skill_embedding(
@@ -513,6 +562,21 @@ class RAGIndex:
     def add_skill(self, chunk: Chunk, embedding: list[float]) -> None:
         self.skills.append({"chunk": chunk, "embedding": embedding})
 
+    @staticmethod
+    def _visible(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The current identity's slice of the index (plan §6.3).
+
+        Auth off → everything (legacy byte-for-byte). Auth on → only chunks
+        stamped with the request's ``user_id``; anonymous fails closed to an
+        empty slice rather than leaking another account's text.
+        """
+        if not settings.auth_enabled:
+            return data
+        uid = get_user_id()
+        if uid is None:
+            return []
+        return [d for d in data if d["chunk"].metadata.get("user_id") == uid]
+
     async def query(
         self,
         search_text: str,
@@ -530,22 +594,23 @@ class RAGIndex:
         query_emb = await embed_text(search_text)
         results: dict[str, list[tuple[Chunk, float]]] = {}
 
+        def _search(
+            data: list[dict[str, Any]], bm25: BM25Index, k: int
+        ) -> list[tuple[Chunk, float]]:
+            visible = self._visible(data)
+            if len(visible) != len(data):
+                # BM25 positions are bound to its list — rebuild over the slice.
+                bm25 = BM25Index([d["chunk"].text for d in visible])
+            return self._hybrid_search(search_text, query_emb, visible, bm25, k)
+
         if include_resumes and self.resumes:
-            results["resumes"] = self._hybrid_search(
-                search_text, query_emb, self.resumes, self.resume_bm25, top_k * 2
-            )
+            results["resumes"] = _search(self.resumes, self.resume_bm25, top_k * 2)
         if include_jobs and self.jobs:
-            results["jobs"] = self._hybrid_search(
-                search_text, query_emb, self.jobs, self.job_bm25, top_k * 2
-            )
+            results["jobs"] = _search(self.jobs, self.job_bm25, top_k * 2)
         if include_memories and self.memories:
-            results["memories"] = self._hybrid_search(
-                search_text, query_emb, self.memories, self.memory_bm25, top_k
-            )
+            results["memories"] = _search(self.memories, self.memory_bm25, top_k)
         if include_skills and self.skills:
-            results["skills"] = self._hybrid_search(
-                search_text, query_emb, self.skills, self.skill_bm25, top_k
-            )
+            results["skills"] = _search(self.skills, self.skill_bm25, top_k)
 
         # Optional reranking with LLM
         if rerank:

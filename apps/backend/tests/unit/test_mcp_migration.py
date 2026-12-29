@@ -1,36 +1,36 @@
 """Tests for MCP database migration (ADDITIVE columns, backfill)."""
 
-import tempfile
-from pathlib import Path
-
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import inspect as sa_inspect, text
 
-from app.db_engine import init_models_sync
+from app.db_engine import init_models_sync, make_sync_engine
+
+
+def _column_names(engine, table: str) -> set[str]:
+    with engine.connect() as conn:
+        return {c["name"] for c in sa_inspect(conn).get_columns(table)}
+
+
+def _has_table(engine, table: str) -> bool:
+    with engine.connect() as conn:
+        return sa_inspect(conn).has_table(table)
 
 
 @pytest.fixture
-def fresh_db():
-    """Create a fresh database and run migration."""
-    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
-        db_path = Path(f.name)
-
-    engine = create_engine(f"sqlite:///{db_path}", future=True)
+def fresh_db(scratch_database):
+    """A database created from the current models (create_all path)."""
+    engine = make_sync_engine(str(scratch_database))
     init_models_sync(engine)
 
     yield engine
 
     engine.dispose()
-    db_path.unlink(missing_ok=True)
 
 
 @pytest.fixture
-def old_schema_db():
-    """Create a database with the old schema (no new MCP columns)."""
-    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
-        db_path = Path(f.name)
-
-    engine = create_engine(f"sqlite:///{db_path}", future=True)
+def old_schema_db(scratch_database):
+    """A database with the old schema (no new MCP columns)."""
+    engine = make_sync_engine(str(scratch_database))
 
     # Create old schema tables
     with engine.begin() as conn:
@@ -50,7 +50,7 @@ def old_schema_db():
                 health_last_success TEXT,
                 health_last_failure TEXT,
                 health_consecutive_failures INTEGER,
-                health_avg_latency_ms REAL,
+                health_avg_latency_ms DOUBLE PRECISION,
                 health_total_calls INTEGER,
                 health_success_calls INTEGER,
                 created_at TEXT,
@@ -71,7 +71,7 @@ def old_schema_db():
         conn.execute(text("""
             INSERT INTO mcp_servers VALUES (
                 'mcp_test1', 'test_server', 'Test', 'http://test.com',
-                'streamable-http', 'custom', 1, 'unknown', NULL, NULL,
+                'streamable-http', 'custom', TRUE, 'unknown', NULL, NULL,
                 NULL, NULL, NULL, 0, 0.0, 0, 0, '2024-01-01', '2024-01-01'
             )
         """))
@@ -79,54 +79,36 @@ def old_schema_db():
     yield engine
 
     engine.dispose()
-    db_path.unlink(missing_ok=True)
 
 
 class TestFreshDBMigration:
     """Test migration on a fresh database."""
 
     def test_mcp_servers_has_user_id(self, fresh_db):
-        with fresh_db.connect() as conn:
-            cols = conn.execute(text("PRAGMA table_info(mcp_servers)")).fetchall()
-            col_names = [c[1] for c in cols]
-            assert "user_id" in col_names
+        assert "user_id" in _column_names(fresh_db, "mcp_servers")
 
     def test_mcp_servers_has_server_kind(self, fresh_db):
-        with fresh_db.connect() as conn:
-            cols = conn.execute(text("PRAGMA table_info(mcp_servers)")).fetchall()
-            col_names = [c[1] for c in cols]
-            assert "server_kind" in col_names
+        assert "server_kind" in _column_names(fresh_db, "mcp_servers")
 
     def test_mcp_servers_has_last_error_code(self, fresh_db):
-        with fresh_db.connect() as conn:
-            cols = conn.execute(text("PRAGMA table_info(mcp_servers)")).fetchall()
-            col_names = [c[1] for c in cols]
-            assert "last_error_code" in col_names
+        assert "last_error_code" in _column_names(fresh_db, "mcp_servers")
 
     def test_mcp_credentials_has_per_type_columns(self, fresh_db):
-        with fresh_db.connect() as conn:
-            cols = conn.execute(text("PRAGMA table_info(mcp_credentials)")).fetchall()
-            col_names = [c[1] for c in cols]
-            assert "encrypted_api_key" in col_names
-            assert "encrypted_access_token" in col_names
-            assert "oauth_client_id" in col_names
+        cols = _column_names(fresh_db, "mcp_credentials")
+        assert "encrypted_api_key" in cols
+        assert "encrypted_access_token" in cols
+        assert "oauth_client_id" in cols
 
     def test_mcp_tools_table_exists(self, fresh_db):
-        with fresh_db.connect() as conn:
-            tables = conn.execute(text(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='mcp_tools'"
-            )).fetchone()
-            assert tables is not None
+        assert _has_table(fresh_db, "mcp_tools")
 
     def test_mcp_tools_has_required_columns(self, fresh_db):
-        with fresh_db.connect() as conn:
-            cols = conn.execute(text("PRAGMA table_info(mcp_tools)")).fetchall()
-            col_names = [c[1] for c in cols]
-            assert "id" in col_names
-            assert "server_id" in col_names
-            assert "public_name" in col_names
-            assert "input_schema" in col_names
-            assert "enabled" in col_names
+        cols = _column_names(fresh_db, "mcp_tools")
+        assert "id" in cols
+        assert "server_id" in cols
+        assert "public_name" in cols
+        assert "input_schema" in cols
+        assert "enabled" in cols
 
 
 class TestAlterTableMigration:
@@ -134,17 +116,11 @@ class TestAlterTableMigration:
 
     def test_adds_user_id_column(self, old_schema_db):
         init_models_sync(old_schema_db)
-        with old_schema_db.connect() as conn:
-            cols = conn.execute(text("PRAGMA table_info(mcp_servers)")).fetchall()
-            col_names = [c[1] for c in cols]
-            assert "user_id" in col_names
+        assert "user_id" in _column_names(old_schema_db, "mcp_servers")
 
     def test_adds_server_kind_column(self, old_schema_db):
         init_models_sync(old_schema_db)
-        with old_schema_db.connect() as conn:
-            cols = conn.execute(text("PRAGMA table_info(mcp_servers)")).fetchall()
-            col_names = [c[1] for c in cols]
-            assert "server_kind" in col_names
+        assert "server_kind" in _column_names(old_schema_db, "mcp_servers")
 
     def test_backfills_server_kind_from_custom(self, old_schema_db):
         init_models_sync(old_schema_db)
@@ -165,19 +141,13 @@ class TestAlterTableMigration:
 
     def test_adds_credential_columns(self, old_schema_db):
         init_models_sync(old_schema_db)
-        with old_schema_db.connect() as conn:
-            cols = conn.execute(text("PRAGMA table_info(mcp_credentials)")).fetchall()
-            col_names = [c[1] for c in cols]
-            assert "encrypted_api_key" in col_names
-            assert "oauth_token_url" in col_names
+        cols = _column_names(old_schema_db, "mcp_credentials")
+        assert "encrypted_api_key" in cols
+        assert "oauth_token_url" in cols
 
     def test_creates_mcp_tools_table(self, old_schema_db):
         init_models_sync(old_schema_db)
-        with old_schema_db.connect() as conn:
-            tables = conn.execute(text(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='mcp_tools'"
-            )).fetchone()
-            assert tables is not None
+        assert _has_table(old_schema_db, "mcp_tools")
 
     def test_idempotent_migration(self, old_schema_db):
         """Running migration twice should not fail."""

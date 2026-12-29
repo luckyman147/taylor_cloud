@@ -38,6 +38,7 @@ import { withLocalizedDefaultSections } from '@/lib/utils/section-helpers';
 import { useLanguage } from '@/lib/context/language-context';
 import { downloadBlobAsFile, openUrlInNewTab, sanitizeFilename } from '@/lib/utils/download';
 import { listCompanies } from '@/lib/api/companies';
+import { lsGet, lsRemove, lsSet } from '@/lib/storage';
 
 type ProcessingStatus = 'pending' | 'processing' | 'ready' | 'failed';
 
@@ -46,7 +47,7 @@ export default function ResumeViewerPage() {
   const { uiLanguage } = useLanguage();
   const params = useParams();
   const router = useRouter();
-  const { decrementResumes, setHasMasterResume } = useStatusCache();
+  const { decrementResumes, setHasMasterResume, status: statusCache } = useStatusCache();
   const [resumeData, setResumeData] = useState<ResumeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,12 +82,21 @@ export default function ResumeViewerPage() {
     return withLocalizedDefaultSections(resumeData, t);
   }, [resumeData, t]);
 
+  // A failed parse with no AI provider connected is a setup problem, not a
+  // broken file — point the user at Settings instead of "retry blindly".
+  const failedParseError = (): string =>
+    t(
+      statusCache?.llm_configured === false
+        ? 'resumeViewer.errors.noProvider'
+        : 'resumeViewer.errors.processingFailed'
+    );
+
   useEffect(() => {
     if (!resumeId) return;
 
     // Load template settings from localStorage
     try {
-      const saved = localStorage.getItem('resume_builder_settings');
+      const saved = lsGet('resume_builder_settings');
       if (saved) {
         const parsed = JSON.parse(saved) as TemplateSettings;
         setTemplateSettings({
@@ -137,7 +147,7 @@ export default function ResumeViewerPage() {
 
               // Check if dismissed in a previous session
               const dismissKey = `company_approval_dismissed_${resumeId}`;
-              const wasDismissed = localStorage.getItem(dismissKey) === 'true';
+              const wasDismissed = lsGet(dismissKey) === 'true';
               if (!wasDismissed) {
                 // Check if company already exists in DB
                 try {
@@ -164,7 +174,7 @@ export default function ResumeViewerPage() {
           setResumeData(data.processed_resume as ResumeData);
           setError(null);
         } else if (status === 'failed') {
-          setError(t('resumeViewer.errors.processingFailed'));
+          setError(failedParseError());
         } else if (status === 'processing') {
           setError(t('resumeViewer.errors.stillProcessing'));
         } else if (data.raw_resume?.content) {
@@ -187,6 +197,7 @@ export default function ResumeViewerPage() {
     };
 
     loadResume();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- failedParseError only derives from t + status cache; re-running the whole load on a status arrival would refetch the job description too
   }, [resumeId, t]);
 
   const handleRetryProcessing = async () => {
@@ -198,11 +209,11 @@ export default function ResumeViewerPage() {
         // Reload the page to show the processed resume
         window.location.reload();
       } else {
-        setError(t('resumeViewer.errors.processingFailed'));
+        setError(failedParseError());
       }
     } catch (err) {
       console.error('Retry processing failed:', err);
-      setError(t('resumeViewer.errors.processingFailed'));
+      setError(failedParseError());
     } finally {
       setIsRetrying(false);
     }
@@ -286,7 +297,7 @@ export default function ResumeViewerPage() {
       // Update cached counters
       decrementResumes();
       if (isMasterResume) {
-        localStorage.removeItem('master_resume_id');
+        lsRemove('master_resume_id');
         setHasMasterResume(false);
       }
       setShowDeleteDialog(false);
@@ -365,9 +376,7 @@ export default function ResumeViewerPage() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
-        <p className=" text-sm font-bold uppercase text-primary">
-          {t('resumeViewer.loading')}
-        </p>
+        <p className=" text-sm font-bold uppercase text-primary">{t('resumeViewer.loading')}</p>
       </div>
     );
   }
@@ -435,10 +444,7 @@ export default function ResumeViewerPage() {
 
   return (
     <div className="min-h-screen bg-background py-12 pl-16 px-4 md:px-8 overflow-y-auto">
-      <SidebarNav
-        currentPage="resumes"
-        onNavigate={(page) => router.push(page)}
-      />
+      <SidebarNav currentPage="resumes" onNavigate={(page) => router.push(page)} />
       <div className="max-w-7xl mx-auto">
         {/* Header Actions */}
         <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
@@ -592,7 +598,7 @@ export default function ResumeViewerPage() {
             if (!open) {
               // Mark as dismissed so it doesn't show again
               const dismissKey = `company_approval_dismissed_${resumeId}`;
-              localStorage.setItem(dismissKey, 'true');
+              lsSet(dismissKey, 'true');
               setCompanyDismissed(true);
             }
             setShowCompanyApproval(open);
@@ -603,7 +609,7 @@ export default function ResumeViewerPage() {
           onAdded={() => {
             // Clear dismissed flag since we successfully added
             const dismissKey = `company_approval_dismissed_${resumeId}`;
-            localStorage.removeItem(dismissKey);
+            lsRemove(dismissKey);
           }}
         />
       )}

@@ -13,7 +13,12 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
+from app.auth.context import get_user_id
+from app.auth.tokens import AUTH_STATE_TTL, hash_token, iso_in
+from app.config import settings
 from app.schemas.github import (
+    GitHubConfigResponse,
+    GitHubConfigRequest,
     GitHubRepo,
     GitHubReposResponse,
     GitHubStatusResponse,
@@ -23,7 +28,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/github", tags=["GitHub"])
 
-# Token storage file
+# Token storage — per-user ``users`` column when auth is on (encrypted with
+# the caller's DEK), legacy plaintext file only when auth is off (plan §7).
 _token_dir = Path(__file__).resolve().parents[2] / "data"
 _TOKEN_FILE = _token_dir / "github_token.json"
 
@@ -34,36 +40,45 @@ _TOKEN_FILE = _token_dir / "github_token.json"
 
 # In-process TTL cache for the repos response (the route fans out to ~200
 # GitHub API calls for 100 repos; repos change rarely, so 10 minutes is safe).
-_repos_cache: tuple[float, GitHubReposResponse] | None = None
+# Keyed per identity (plan §7) — one user's repos never ride into another's.
+_repos_cache: dict[str, tuple[float, GitHubReposResponse]] = {}
 _REPOS_CACHE_TTL = 10 * 60.0
 
 
+def _current_uid() -> str | None:
+    """The caller's identity, or None (anonymous / auth-disabled → legacy file)."""
+    return get_user_id() if settings.auth_enabled else None
+
+
+def _repos_key() -> str:
+    return _current_uid() or ""
+
+
 def _cached_repos() -> GitHubReposResponse | None:
-    """Return the cached repos response if still fresh, else None."""
-    global _repos_cache
-    if _repos_cache is None:
+    """Return the caller's cached repos response if still fresh, else None."""
+    key = _repos_key()
+    entry = _repos_cache.get(key)
+    if entry is None:
         return None
-    stamped, response = _repos_cache
+    stamped, response = entry
     if time.monotonic() - stamped > _REPOS_CACHE_TTL:
-        _repos_cache = None
+        _repos_cache.pop(key, None)
         return None
     return response
 
 
 def _store_repos_cache(response: GitHubReposResponse) -> None:
-    """Store the repos response with a fresh timestamp."""
-    global _repos_cache
-    _repos_cache = (time.monotonic(), response)
+    """Store the repos response for the caller with a fresh timestamp."""
+    _repos_cache[_repos_key()] = (time.monotonic(), response)
 
 
 def _invalidate_repos_cache() -> None:
-    """Drop the cached repos response (token changed or expired)."""
-    global _repos_cache
-    _repos_cache = None
+    """Drop the caller's cached repos response (token changed or expired)."""
+    _repos_cache.pop(_repos_key(), None)
 
 
-def _load_token() -> dict | None:
-    """Load stored GitHub token."""
+def _read_legacy_file() -> dict | None:
+    """Read the legacy plaintext token file (auth-disabled mode only)."""
     try:
         if _TOKEN_FILE.exists():
             return json.loads(_TOKEN_FILE.read_text())
@@ -72,23 +87,74 @@ def _load_token() -> dict | None:
     return None
 
 
-def _save_token(data: dict) -> None:
-    """Save GitHub token to disk."""
-    _TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
-    _TOKEN_FILE.write_text(json.dumps(data, indent=2))
+async def _load_token() -> dict | None:
+    """Load the caller's stored GitHub data (plan §7).
 
+    Authenticated callers read their own ``users`` column (DEK-encrypted
+    JSON, same shape the file used); anonymous / auth-disabled contexts read
+    the legacy plaintext file.
+    """
+    uid = _current_uid()
+    if uid is None:
+        return _read_legacy_file()
 
-def _delete_token() -> None:
-    """Delete stored GitHub token."""
+    from app.crypto import decrypt_any
+    from app.database import db
+
+    row = await db.get_user_github(uid)
+    if row is None:
+        return None
     try:
-        _TOKEN_FILE.unlink(missing_ok=True)
+        data = json.loads(decrypt_any(uid, row["token_enc"]) or "")
     except Exception:
-        pass
+        logger.warning("Failed to decrypt stored GitHub token")
+        return None
+    if not isinstance(data, dict):
+        return None
+    if row.get("login") and "user" not in data:
+        data["user"] = row["login"]
+    return data
+
+
+async def _save_token(data: dict) -> None:
+    """Merge ``data`` into the caller's GitHub store.
+
+    Merge (not replace): starting a new OAuth flow must not clobber a stored
+    access token, and storing the token must not leave the store empty.
+    """
+    uid = _current_uid()
+    if uid is None:
+        merged = {**(_read_legacy_file() or {}), **data}
+        _TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        _TOKEN_FILE.write_text(json.dumps(merged, indent=2))
+        return
+
+    from app.crypto import encrypt_for_user
+    from app.database import db
+
+    merged = {**((await _load_token()) or {}), **data}
+    sealed = encrypt_for_user(uid, json.dumps(merged))
+    await db.set_user_github(uid, sealed, merged.get("user"))
+
+
+async def _delete_token() -> None:
+    """Delete the caller's GitHub store."""
+    uid = _current_uid()
+    if uid is None:
+        try:
+            _TOKEN_FILE.unlink(missing_ok=True)
+        except Exception:
+            pass
+        return
+
+    from app.database import db
+
+    await db.clear_user_github(uid)
 
 
 async def _get_token() -> str | None:
     """Get a valid GitHub access token."""
-    data = _load_token()
+    data = await _load_token()
     if not data:
         return None
     token = data.get("access_token")
@@ -115,6 +181,56 @@ async def _github_api(url: str, token: str) -> dict | list:
         return resp.json()
 
 
+def _get_client_id() -> str:
+    from app.config_cache import load_config
+
+    return settings.github_client_id or str(load_config().get("github_client_id") or "")
+
+
+def _get_client_secret() -> str:
+    from app.config import get_api_keys_from_config
+
+    return settings.github_client_secret or get_api_keys_from_config().get("github_client_secret", "")
+
+
+@router.get("/config", response_model=GitHubConfigResponse)
+@router.get("/github/config", response_model=GitHubConfigResponse)
+async def get_github_config() -> GitHubConfigResponse:
+    """Get GitHub OAuth application configuration."""
+    return GitHubConfigResponse(
+        client_id=_get_client_id(),
+        has_client_secret=bool(_get_client_secret()),
+    )
+
+
+@router.put("/config", response_model=GitHubConfigResponse)
+@router.put("/github/config", response_model=GitHubConfigResponse)
+async def update_github_config(request: GitHubConfigRequest) -> GitHubConfigResponse:
+    """Update GitHub OAuth application configuration."""
+    from app.config import get_api_keys_from_config, save_api_keys_to_config, save_config_file
+    from app.config_cache import load_config
+
+    if request.client_id is not None:
+        cfg = load_config()
+        cfg["github_client_id"] = request.client_id.strip()
+        save_config_file(cfg)
+
+    if request.client_secret is not None:
+        keys = get_api_keys_from_config()
+        trimmed = request.client_secret.strip()
+        if trimmed:
+            keys["github_client_secret"] = trimmed
+        elif "github_client_secret" in keys:
+            del keys["github_client_secret"]
+        save_api_keys_to_config(keys)
+
+    return GitHubConfigResponse(
+        client_id=_get_client_id(),
+        has_client_secret=bool(_get_client_secret()),
+    )
+
+
+@router.get("/status", response_model=GitHubStatusResponse)
 @router.get("/github/status", response_model=GitHubStatusResponse)
 async def github_status() -> GitHubStatusResponse:
     """Check if GitHub is connected via OAuth token."""
@@ -141,12 +257,11 @@ async def github_status() -> GitHubStatusResponse:
         )
 
 
+@router.get("/auth-url")
 @router.get("/github/auth-url")
 async def github_auth_url() -> dict:
     """Generate GitHub OAuth authorization URL."""
-    from app.config import settings
-
-    client_id = settings.github_client_id
+    client_id = _get_client_id()
     if not client_id:
         return {
             "url": None,
@@ -156,7 +271,17 @@ async def github_auth_url() -> dict:
         }
 
     state = secrets.token_urlsafe(32)
-    _save_token({"oauth_state": state})
+    # Single-use, TTL'd state row in the shared auth_state table (plan §4.2)
+    # instead of plaintext inside the token file; the callback claims it
+    # before the code exchange.
+    from app.database import db
+
+    await db.create_auth_state(
+        state_hash=hash_token(state),
+        kind="github_login",
+        expires_at=iso_in(AUTH_STATE_TTL),
+        user_id=_current_uid(),
+    )
 
     params = {
         "client_id": client_id,
@@ -168,6 +293,7 @@ async def github_auth_url() -> dict:
     return {"url": url, "state": state}
 
 
+@router.post("/callback")
 @router.post("/github/callback")
 async def github_callback(request: Request) -> dict:
     """Handle GitHub OAuth callback (or manual token entry)."""
@@ -179,7 +305,7 @@ async def github_callback(request: Request) -> dict:
     if token:
         try:
             user_data = await _github_api("https://api.github.com/user", token)
-            _save_token({"access_token": token, "user": user_data.get("login")})
+            await _save_token({"access_token": token, "user": user_data.get("login")})
             _invalidate_repos_cache()
             return {
                 "authenticated": True,
@@ -196,10 +322,26 @@ async def github_callback(request: Request) -> dict:
     if not code:
         raise HTTPException(status_code=400, detail="Missing code or token")
 
-    from app.config import settings
+    state = body.get("state")
+    if not state:
+        raise HTTPException(status_code=400, detail="Missing state")
 
-    client_id = settings.github_client_id
-    client_secret = settings.github_client_secret
+    from app.database import db
+
+    # Single-use claim BEFORE the code exchange (plan §4.2) — mirrors the
+    # Google flow; a replayed or cross-user state never reaches GitHub.
+    claim = await db.claim_auth_state(hash_token(state))
+    state_row = await db.get_auth_state(hash_token(state))
+    if (
+        claim != "claimed"
+        or state_row is None
+        or state_row.get("kind") != "github_login"
+        or (state_row.get("user_id") or None) != _current_uid()
+    ):
+        raise HTTPException(status_code=400, detail="Invalid or expired state")
+
+    client_id = _get_client_id()
+    client_secret = _get_client_secret()
     if not client_id or not client_secret:
         raise HTTPException(
             status_code=500,
@@ -227,7 +369,7 @@ async def github_callback(request: Request) -> dict:
         )
 
     user_data = await _github_api("https://api.github.com/user", access_token)
-    _save_token({"access_token": access_token, "user": user_data.get("login")})
+    await _save_token({"access_token": access_token, "user": user_data.get("login")})
     _invalidate_repos_cache()
 
     return {
@@ -237,10 +379,11 @@ async def github_callback(request: Request) -> dict:
     }
 
 
+@router.post("/disconnect")
 @router.post("/github/disconnect")
 async def github_disconnect() -> dict:
     """Disconnect GitHub — remove stored token."""
-    _delete_token()
+    await _delete_token()
     _invalidate_repos_cache()
     return {"authenticated": False, "message": "Disconnected from GitHub"}
 
@@ -279,6 +422,7 @@ def _generate_description(name: str, languages: list[str], topics: list[str]) ->
     return ". ".join(parts) + "." if parts else ""
 
 
+@router.get("/repos", response_model=GitHubReposResponse)
 @router.get("/github/repos", response_model=GitHubReposResponse)
 async def github_repos() -> GitHubReposResponse:
     """Fetch the authenticated user's GitHub repositories with languages and topics.
@@ -385,7 +529,7 @@ async def github_repos() -> GitHubReposResponse:
         return response
     except RuntimeError as exc:
         if "401" in str(exc) or "expired" in str(exc).lower():
-            _delete_token()
+            await _delete_token()
             _invalidate_repos_cache()
             raise HTTPException(status_code=401, detail="GitHub token expired")
         raise HTTPException(status_code=500, detail=f"Failed to fetch repos: {exc}")

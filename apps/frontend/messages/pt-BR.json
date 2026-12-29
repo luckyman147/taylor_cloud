@@ -31,7 +31,8 @@
     "unknown": "Desconhecido",
     "keysCleared": "Chaves de API removidas com sucesso",
     "databaseReset": "Banco de dados redefinido com sucesso",
-    "popupBlocked": "Popup bloqueado. Por favor, permita popups ou abra esta URL manualmente: {url}"
+    "popupBlocked": "Popup bloqueado. Por favor, permita popups ou abra esta URL manualmente: {url}",
+    "done": "Concluído"
   },
   "home": {
     "brandLine1": "Resume",
@@ -123,6 +124,7 @@
     "createAndPreview": "Criar e Visualizar",
     "unsavedDraft": "Rascunho Não Salvo",
     "personalInfo": "Informações Pessoais",
+    "chooseFromProfile": "Escolher do Perfil",
     "summary": "Resumo",
     "experience": "Experiência",
     "education": "Formação",
@@ -262,14 +264,14 @@
         "experience": "Experiência profissional",
         "projects": "Projetos",
         "skills": "Habilidades técnicas",
+        "summary": "Resumo Profissional",
         "noItemsSelected": "Selecione pelo menos um item",
         "noItemsAvailable": "Nenhum item disponível para regenerar. Adicione experiência, habilidades, projetos ou um resumo primeiro.",
         "itemCount": {
           "one": "{count} item",
           "other": "{count} itens"
         },
-        "continueButton": "Continuar",
-        "summary": "Resumo Profissional"
+        "continueButton": "Continuar"
       },
       "instructionDialog": {
         "title": "O que você gostaria de melhorar?",
@@ -430,6 +432,8 @@
       }
     },
     "formatting": {
+      "panelTitle": "Template e Formatação",
+      "template": "Template",
       "templates": {
         "swissSingle": {
           "name": "Coluna Única",
@@ -460,6 +464,7 @@
           "description": "Layout de duas colunas colorido com cabeçalhos de destaque e marcadores em seta"
         }
       },
+      "accentColor": "Cor de Destaque",
       "accentColors": {
         "blue": "Azul",
         "green": "Verde",
@@ -467,50 +472,6 @@
         "red": "Vermelho",
         "custom": "Personalizado"
       },
-      "fontNames": {
-        "serif": "Serifada",
-        "sans": "Sem Serifa",
-        "mono": "Monoespaçada",
-        "timesRoman": "Times"
-      },
-      "panelTitle": "Template e Formatação",
-      "template": "Template",
-      "accentColor": "Cor de Destaque",
-      "pageSize": "Tamanho da Página",
-      "margins": "Margens (mm)",
-      "margin": {
-        "top": "Superior",
-        "bottom": "Inferior",
-        "left": "Esquerda",
-        "right": "Direita"
-      },
-      "spacing": "Espaçamento",
-      "spacingSection": "Seção",
-      "spacingItems": "Itens",
-      "spacingLines": "Linhas",
-      "paddingTop": "Espaçamento superior",
-      "paddingRight": "Espaçamento direito",
-      "paddingBottom": "Espaçamento inferior",
-      "paddingLeft": "Espaçamento esquerdo",
-      "fontSize": "Tamanho da Fonte",
-      "baseFontSize": "Base",
-      "headerScale": "Cabeçalhos",
-      "headerFontFamily": "Cabeçalhos",
-      "bodyFontFamily": "Corpo",
-      "options": "Opções",
-      "compactMode": "Modo Compacto",
-      "contactIcons": "Ícones de Contato",
-      "effectiveOutput": "Saída Efetiva",
-      "effectiveMargins": "Margens (mm): S{top} I{bottom} E{left} D{right}",
-      "effectiveSectionGap": "Espaço de Seção",
-      "effectiveItemGap": "Espaço de Item",
-      "effectiveLineHeight": "Altura da Linha",
-      "effectiveBaseFont": "Fonte Base",
-      "effectiveHeaderScale": "Escala do Cabeçalho",
-      "effectiveHeaderFont": "Fonte do Cabeçalho",
-      "effectiveBodyFont": "Fonte do Corpo",
-      "compactHint": "O modo compacto reduz espaçamento e altura da linha. Margens e tamanho de fonte base permanecem literais.",
-      "resetDefaults": "Restaurar Padrões",
       "dateFormat": "Date Format",
       "dateFormats": {
         "short": "Short name (Sep 2020)",
@@ -539,7 +500,37 @@
         "mm": "Millimeters (mm)",
         "percent": "Percent of page"
       },
+      "pageSize": "Tamanho da Página",
+      "margins": "Margens (mm)",
+      "margin": {
+        "top": "Superior",
+        "bottom": "Inferior",
+        "left": "Esquerda",
+        "right": "Direita"
+      },
+      "spacing": "Espaçamento",
+      "spacingSection": "Seção",
+      "spacingItems": "Itens",
+      "spacingLines": "Linhas",
       "typography": "Typography",
+      "paddingTop": "Espaçamento superior",
+      "paddingRight": "Espaçamento direito",
+      "paddingBottom": "Espaçamento inferior",
+      "paddingLeft": "Espaçamento esquerdo",
+      "fontSize": "Tamanho da Fonte",
+      "baseFontSize": "Base",
+      "headerScale": "Cabeçalhos",
+      "headerFontFamily": "Cabeçalhos",
+      "bodyFontFamily": "Corpo",
+      "fontNames": {
+        "serif": "Serifada",
+        "sans": "Sem Serifa",
+        "mono": "Monoespaçada",
+        "timesRoman": "Times"
+      },
+      "options": "Opções",
+      "compactMode": "Modo Compacto",
+      "contactIcons": "Ícones de Contato",
       "bulletMarker": "Bullet Marker",
       "listSeparator": "List Separator",
       "markerOptions": {
@@ -604,7 +595,18 @@
       },
       "borderEnabled": "Show",
       "ptUnit": "pt",
+      "effectiveOutput": "Saída Efetiva",
+      "effectiveMargins": "Margens (mm): S{top} I{bottom} E{left} D{right}",
+      "effectiveSectionGap": "Espaço de Seção",
+      "effectiveItemGap": "Espaço de Item",
+      "effectiveLineHeight": "Altura da Linha",
       "effectiveListLineHeight": "List Line Height",
+      "effectiveBaseFont": "Fonte Base",
+      "effectiveHeaderScale": "Escala do Cabeçalho",
+      "effectiveHeaderFont": "Fonte do Cabeçalho",
+      "effectiveBodyFont": "Fonte do Corpo",
+      "compactHint": "O modo compacto reduz espaçamento e altura da linha. Margens e tamanho de fonte base permanecem literais.",
+      "resetDefaults": "Restaurar Padrões",
       "workShowBy": "Show work experience by",
       "workDatesBy": "Show dates by",
       "workLocationBy": "Show location by",
@@ -661,26 +663,6 @@
       "jdMatchAnalysis": "Análise de Correspondência de Vaga",
       "interviewPrep": "Preparação para entrevista"
     },
-    "alerts": {
-      "saveNotAvailable": "Salvar só está disponível ao editar um currículo existente.",
-      "saveFailed": "Falha ao salvar currículo. Por favor, tente novamente.",
-      "saveAsMasterSuccess": "Currículo salvo como principal",
-      "saveAsMasterFailed": "Falha ao salvar como principal. Por favor, tente novamente.",
-      "coverLetterSaveSuccess": "Carta de apresentação salva",
-      "outreachSaveSuccess": "Mensagem de contato salva",
-      "downloadSuccess": "Currículo baixado",
-      "reloadFailed": "As alterações foram aplicadas, mas não foi possível recarregar o currículo. Atualize a página.",
-      "downloadNotAvailable": "Download só está disponível para currículos salvos.",
-      "downloadFailed": "Falha ao baixar currículo. Por favor, tente novamente.",
-      "coverLetterSaveFailed": "Falha ao salvar carta de apresentação. Por favor, tente novamente.",
-      "coverLetterDownloadRequiresResume": "Salve o currículo primeiro para baixar a carta de apresentação.",
-      "coverLetterMissing": "Nenhuma carta de apresentação disponível. Habilite a geração de carta em Configurações e personalize um currículo.",
-      "coverLetterDownloadFailed": "Falha ao baixar carta de apresentação: {error}",
-      "outreachSaveFailed": "Falha ao salvar mensagem de contato. Por favor, tente novamente.",
-      "coverLetterGenerateFailed": "Falha ao gerar carta de apresentação: {error}",
-      "outreachGenerateFailed": "Falha ao gerar mensagem de contato: {error}",
-      "interviewPrepGenerateFailed": "Falha ao gerar preparação para entrevista: {error}"
-    },
     "editorModes": {
       "design": "Design",
       "content": "Content"
@@ -720,6 +702,26 @@
       "saveAsMasterConfirmTitle": "Salvar como currículo principal?",
       "saveAsMasterConfirmDescription": "Este currículo se tornará a base para personalizar futuras candidaturas. Os demais currículos principais são mantidos.",
       "saveAsMasterConfirmLabel": "Salvar como currículo principal"
+    },
+    "alerts": {
+      "saveNotAvailable": "Salvar só está disponível ao editar um currículo existente.",
+      "saveFailed": "Falha ao salvar currículo. Por favor, tente novamente.",
+      "saveAsMasterSuccess": "Currículo salvo como principal",
+      "saveAsMasterFailed": "Falha ao salvar como principal. Por favor, tente novamente.",
+      "coverLetterSaveSuccess": "Carta de apresentação salva",
+      "outreachSaveSuccess": "Mensagem de contato salva",
+      "downloadSuccess": "Currículo baixado",
+      "reloadFailed": "As alterações foram aplicadas, mas não foi possível recarregar o currículo. Atualize a página.",
+      "downloadNotAvailable": "Download só está disponível para currículos salvos.",
+      "downloadFailed": "Falha ao baixar currículo. Por favor, tente novamente.",
+      "coverLetterSaveFailed": "Falha ao salvar carta de apresentação. Por favor, tente novamente.",
+      "coverLetterDownloadRequiresResume": "Salve o currículo primeiro para baixar a carta de apresentação.",
+      "coverLetterMissing": "Nenhuma carta de apresentação disponível. Habilite a geração de carta em Configurações e personalize um currículo.",
+      "coverLetterDownloadFailed": "Falha ao baixar carta de apresentação: {error}",
+      "outreachSaveFailed": "Falha ao salvar mensagem de contato. Por favor, tente novamente.",
+      "coverLetterGenerateFailed": "Falha ao gerar carta de apresentação: {error}",
+      "outreachGenerateFailed": "Falha ao gerar mensagem de contato: {error}",
+      "interviewPrepGenerateFailed": "Falha ao gerar preparação para entrevista: {error}"
     },
     "projectsDialog": {
       "title": "Adicionar projeto do perfil",
@@ -1177,7 +1179,184 @@
       "saveFailed": "Não foi possível salvar as configurações de e-mail.",
       "invalidPort": "Número de porta inválido.",
       "togglePasswordVisibility": "Alternar visibilidade da senha do aplicativo"
+    },
+    "security": {
+      "title": "Segurança",
+      "password": {
+        "title": "Senha",
+        "current": "Senha atual",
+        "new": "Nova senha",
+        "code": "Código de autenticação",
+        "change": "Alterar senha",
+        "changed": "Senha alterada. As outras sessões foram encerradas."
+      },
+      "twoFa": {
+        "title": "Autenticação em duas etapas",
+        "disabledDesc": "Proteja sua conta com um app autenticador como Google Authenticator ou Authy.",
+        "enable": "Ativar 2FA",
+        "scan": "Escaneie o QR code com seu app autenticador e confirme com o código exibido.",
+        "manualKey": "Não consegue escanear? Insira esta chave",
+        "verifyCode": "Código de verificação",
+        "activate": "Ativar",
+        "enabledDesc": "A autenticação em duas etapas está ativada na sua conta.",
+        "recoveryCodes": "Códigos de recuperação",
+        "recoveryRemaining": "{count} códigos de recuperação sem uso restantes.",
+        "newRecovery": "Gerar novos códigos de recuperação",
+        "generate": "Gerar",
+        "disable": "Desativar 2FA",
+        "confirmDisable": "Desativar 2FA",
+        "codesWarning": "Guarde em um local seguro — cada código funciona uma vez e não será exibido novamente.",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "done": "Salvei",
+        "disabled": "A autenticação em duas etapas foi desativada.",
+        "clockHint": "Os códigos são renovados a cada 30 segundos. Se continuarem falhando, verifique se o relógio do dispositivo está automático.",
+        "startOver": "Recomeçar (novo QR)"
+      },
+      "sessions": {
+        "title": "Sessões ativas",
+        "current": "Este dispositivo",
+        "signOut": "Sair",
+        "revoke": "Sair",
+        "empty": "Nenhuma outra sessão ativa.",
+        "issuedAt": "Sessão iniciada em {date}",
+        "unknownDevice": "Dispositivo desconhecido"
+      }
+    },
+    "github": {
+      "title": "Integração GitHub",
+      "description": "Conecte sua conta do GitHub e configure as credenciais do aplicativo OAuth.",
+      "connectionTitle": "Conexão GitHub",
+      "connectionDesc": "Vincule sua conta do GitHub para acessar seus repositórios e sincronizar dados.",
+      "connectedAs": "Conectado como @{user}",
+      "disconnected": "Não conectado",
+      "disconnect": "Desconectar",
+      "connectOAuth": "Conectar com GitHub",
+      "patPlaceholder": "Ou cole o Token de Acesso Pessoal (PAT)...",
+      "connectPat": "Conectar com PAT",
+      "oauthAppTitle": "Aplicativo OAuth do GitHub",
+      "oauthAppDesc": "Forneça credenciais personalizadas para utilizar seu próprio aplicativo OAuth.",
+      "callbackUrl": "URL de Callback de Autorização",
+      "clientId": "Client ID",
+      "clientSecret": "Client Secret",
+      "secretSaved": "•••••••• (segredo salvo)",
+      "copy": "Copiar",
+      "copied": "Copiado"
+    },
+    "linkedin": {
+      "title": "Sessão do LinkedIn",
+      "description": "Cole os cookies do seu navegador LinkedIn para que as buscas de emprego usem sua sessão. Os cookies são criptografados e nunca são exibidos novamente.",
+      "configured": "Sessão configurada",
+      "notConfigured": "Nenhuma sessão configurada",
+      "updatedAt": "Atualizado {date}",
+      "unlink": "Desvincular",
+      "howTo": "Abra o linkedin.com logado, abra o DevTools → Aplicativo → Cookies e copie os valores de li_at e JSESSIONID.",
+      "liAtLabel": "Cookie li_at",
+      "liAtPlaceholder": "Cole o valor do cookie li_at",
+      "jsessionidLabel": "Cookie JSESSIONID (opcional)",
+      "jsessionidPlaceholder": "Cole o valor do cookie JSESSIONID",
+      "save": "Salvar sessão",
+      "saved": "Sessão do LinkedIn salva.",
+      "errors": {
+        "liAtRequired": "O cookie li_at é obrigatório.",
+        "saveFailed": "Não foi possível salvar a sessão do LinkedIn. Verifique os valores e tente novamente.",
+        "unlinkFailed": "Não foi possível desvincular a sessão do LinkedIn. Tente novamente."
+      }
+    },
+    "emailAccounts": {
+      "title": "Contas de e-mail de envio",
+      "description": "Configure contas do Microsoft Outlook, Gmail ou SMTP personalizado para enviar e-mails.",
+      "addAccount": "Adicionar conta",
+      "editAccount": "Editar conta",
+      "deleteAccount": "Excluir",
+      "makeDefault": "Definir como padrão",
+      "defaultBadge": "Padrão",
+      "senderAccountLabel": "Enviar de",
+      "testConnection": "Testar conexão",
+      "testing": "Testando...",
+      "connectionSuccess": "Conexão bem-sucedida!",
+      "connectionFailed": "Falha no teste de conexão",
+      "noAccounts": "Nenhuma conta remetente configurada ainda.",
+      "provider": "Provedor",
+      "emailAddress": "Endereço de e-mail",
+      "displayName": "Nome de exibição",
+      "password": "Senha / Senha de aplicativo",
+      "passwordPlaceholder": "Digite a senha",
+      "passwordSet": "(inalterado)",
+      "smtpHost": "Host SMTP",
+      "smtpPort": "Porta",
+      "saveAccount": "Salvar conta",
+      "cancel": "Cancelar",
+      "outlookHint": "Usa Outlook SMTP (smtp-mail.outlook.com:587) com STARTTLS."
     }
+  },
+  "emailSignature": {
+    "label": "Assinatura de e-mail (HTML)",
+    "placeholder": "<p><strong>Seu nome</strong><br>Cargo<br><a href=\"https://seusite.com\">Site</a></p>",
+    "hint": "Opcional. Anexada à parte HTML dos e-mails de saída ao enviar. Clientes de texto puro recebem uma versão simplificada. Deixe vazio para usar a linha de contato automática.",
+    "preview": "Pré-visualização",
+    "tooLong": "Assinatura muito longa (máx. {count} caracteres). Encurte-a na aba HTML.",
+    "modes": {
+      "visual": "Visual",
+      "html": "HTML"
+    },
+    "form": {
+      "name": "Nome completo",
+      "title": "Cargo",
+      "company": "Empresa",
+      "phone": "Telefone",
+      "email": "E-mail",
+      "website": "Site",
+      "linkedin": "LinkedIn",
+      "color": "Cor de destaque",
+      "layout": {
+        "label": "Layout",
+        "stacked": "Empilhado",
+        "inline": "Em linha",
+        "table": "Duas colunas"
+      },
+      "generate": "Gerar",
+      "fromProfile": "Preencher do perfil",
+      "details": "Dados de contato",
+      "seedHint": "A identidade é preenchida a partir do seu perfil de carreira — ajuste o layout e a cor.",
+      "regenerateHint": "A pré-visualização atualiza enquanto você digita. Preencha os campos e mude para HTML para edições detalhadas.",
+      "styles": "Estilo de texto",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "underline": "Sublinhado",
+      "divider": "Linha divisória",
+      "usePhoto": "Foto do perfil",
+      "noPhoto": "Envie uma foto de perfil para usá-la como logo.",
+      "tagline": "Slogan",
+      "sections": {
+        "layout": "Layout",
+        "style": "Estilo",
+        "position": "Posição e espaçamento"
+      },
+      "photoPosition": {
+        "label": "Posição da foto",
+        "top": "Topo",
+        "left": "Esquerda",
+        "right": "Direita"
+      },
+      "align": {
+        "label": "Alinhamento",
+        "left": "Esquerda",
+        "center": "Centro",
+        "right": "Direita"
+      },
+      "nameSize": "Tamanho do nome",
+      "photoSize": "Tamanho da foto",
+      "spacing": {
+        "label": "Espaçamento",
+        "compact": "Compacto",
+        "normal": "Normal",
+        "relaxed": "Ampla"
+      },
+      "padding": "Preenchimento externo"
+    },
+    "edit": "Editar assinatura",
+    "title": "Assinatura de e-mail"
   },
   "resumeViewer": {
     "resumeNotFound": "Currículo não encontrado",
@@ -1194,6 +1373,7 @@
     "deleteFailedTitle": "Falha ao Excluir",
     "errors": {
       "processingFailed": "Não conseguimos ler seu currículo. Tente processar novamente, ou exclua e envie outro arquivo.",
+      "noProvider": "Não foi possível analisar este currículo porque nenhum provedor de IA está conectado. Conecte um em Configurações e tente novamente.",
       "stillProcessing": "Seu currículo ainda está sendo processado. Aguarde alguns segundos e atualize a página.",
       "notProcessedYet": "O currículo ainda não foi processado. Por favor, use o recurso de Personalização para gerar um currículo estruturado.",
       "noDataAvailable": "Nenhum dado de currículo disponível.",
@@ -1229,8 +1409,8 @@
       "education": "Formação",
       "projects": "Projetos",
       "skills": "Habilidades",
-      "certifications": "Treinamentos e Certificações",
       "skillsOnly": "Habilidades",
+      "certifications": "Treinamentos e Certificações",
       "languages": "Idiomas",
       "awards": "Prêmios",
       "links": "Links"
@@ -1420,14 +1600,14 @@
       "noJobDescription": "Nenhuma descrição de vaga registrada.",
       "notes": "Notas",
       "notesPlaceholder": "Adicione notas sobre esta candidatura…",
-      "saveNotes": "Salvar notas",
-      "resumeUnavailable": "O currículo enviado não está mais disponível.",
-      "loadFailed": "Não foi possível carregar esta candidatura.",
-      "editResume": "Editar currículo",
       "rejectionReason": "Rejection reason (for AI career insights)",
       "rejectionReasonPlaceholder": "e.g. No direct experience with the required stack",
       "interviewRounds": "Interview rounds",
-      "interviewRoundsPlaceholder": "e.g. 2"
+      "interviewRoundsPlaceholder": "e.g. 2",
+      "saveNotes": "Salvar notas",
+      "resumeUnavailable": "O currículo enviado não está mais disponível.",
+      "loadFailed": "Não foi possível carregar esta candidatura.",
+      "editResume": "Editar currículo"
     },
     "bulk": {
       "selected": "{count} selecionada(s)",
@@ -1484,6 +1664,8 @@
       "editHint": "Click to edit",
       "viewDetails": "View details",
       "address": "Endereço",
+      "city": "Cidade",
+      "country": "País",
       "email": "Enviar e-mail para esta empresa"
     },
     "size": {
@@ -1509,7 +1691,8 @@
       "interviewing": "Interviewing",
       "negotiating": "Negotiating",
       "won": "Won",
-      "lost": "Lost"
+      "lost": "Lost",
+      "trash": "Trash"
     },
     "form": {
       "addTitle": "Add Company",
@@ -1520,6 +1703,8 @@
       "email": "Email",
       "phone": "Phone",
       "address": "Address",
+      "city": "City",
+      "country": "Country",
       "website": "Website",
       "linkedin": "LinkedIn URL",
       "industry": "Industry",
@@ -1531,6 +1716,10 @@
       "none": "None",
       "validation": "Company name is required.",
       "invalidYear": "Year must be between 1600 and 2100.",
+      "companyDescription": "Descrição",
+      "companyDescriptionPlaceholder": "O que esta empresa faz? Se ficar vazio, buscamos do site.",
+      "descriptionOrWebsite": "Adicione uma descrição ou um site — usamos o site para obter uma automaticamente.",
+      "autoFetchHint": "Vazio? Buscamos a descrição do site uma única vez — você pode editar quando quiser.",
       "failed": "Could not save the company.",
       "save": "Save Changes",
       "submit": "Add Company"
@@ -1553,6 +1742,9 @@
       "clearFilters": "Limpar filtros",
       "size": "Size",
       "type": "Type",
+      "address": "Endereço",
+      "city": "Cidade",
+      "country": "País",
       "groupBy": "Group by",
       "groupNone": "No grouping",
       "groupSize": "Company size",
@@ -1563,6 +1755,7 @@
       "sortDateDesc": "Mais recentes primeiro",
       "sortDateAsc": "Mais antigos primeiro",
       "status": "Status",
+      "statusNone": "Sem status",
       "columns": "Columns",
       "import": "Import",
       "export": "Export CSV",
@@ -1656,9 +1849,8 @@
     },
     "bulkEmail": {
       "title": "E-mail em massa",
-      "description": "Enviar e-mails personalizados gerados por IA para {count} empresas. Cada e-mail será pesquisado e personalizado.",
+      "description": "Enviar e-mails personalizados gerados por IA para {count} empresas. Cada e-mail será personalizado.",
       "stepConfigure": "Configurar",
-      "stepResearch": "Pesquisar",
       "stepGenerate": "Gerar",
       "stepPreview": "Pré-visualização",
       "stepSending": "Enviando",
@@ -1666,9 +1858,6 @@
       "instructionLabel": "Instruções adicionais",
       "instructionPlaceholder": "ex. Mencione meus 5 anos de experiência, menos de 100 palavras",
       "generateAll": "Gerar todos",
-      "researchingAll": "Pesquisando empresas...",
-      "researching": "Pesquisando {company}...",
-      "researchSources": "Fontes encontradas: {sources}",
       "generating": "Gerando e-mails personalizados...",
       "sendAll": "Enviar todos",
       "edit": "Editar",
@@ -1678,8 +1867,6 @@
       "progress": "{sent} de {total} enviados",
       "done": "Todos os e-mails enviados!",
       "close": "Fechar",
-      "research": "Pesquisar",
-      "researchSummary": "Resumo da pesquisa",
       "regen": "Regenerar",
       "regenTarget": "O que regenerar",
       "regenBoth": "Ambos",
@@ -1765,7 +1952,7 @@
     "form": {
       "addTitle": "Add Contact",
       "editTitle": "Edit Contact",
-      "description": "Save the details of a person in your professional network.",
+      "description": "Descrição",
       "name": "Full name",
       "namePlaceholder": "e.g. Jane Doe",
       "company": "Company",
@@ -1782,7 +1969,6 @@
       "save": "Save Changes",
       "submit": "Add Contact",
       "email": "Email",
-      "description": "Descrição",
       "descriptionPlaceholder": "Notas opcionais sobre este contato…",
       "linkedinUrl": "URL do LinkedIn",
       "linkedinUrlPlaceholder": "https://linkedin.com/in/…",
@@ -1915,6 +2101,14 @@
   "profile": {
     "title": "My Profile",
     "subtitle": "Your personal career memory, skill ROI and AI career advisor.",
+    "avatar": {
+      "upload": "Upload avatar",
+      "alt": "Profile avatar",
+      "hint": "JPG, PNG or WebP. Max 5 MB.",
+      "remove": "Remove",
+      "tooLarge": "Image must be under 5 MB.",
+      "invalidType": "Please select an image file."
+    },
     "header": {
       "sourceFrom": "Do currículo"
     },
@@ -1958,6 +2152,7 @@
       "noDescription": "Sem descrição",
       "showReadme": "Ver README",
       "hideReadme": "Ocultar README",
+      "readme": "README",
       "connectTitle": "Conectar GitHub"
     },
     "tabs": {
@@ -2023,7 +2218,9 @@
     },
     "import": {
       "previewTitle": "Prévia do Perfil Importado",
-      "confirm": "Confirmar Importação"
+      "confirm": "Confirmar Importação",
+      "llmNotConfigured": "Esta ação não pode continuar. Por favor, configure seu provedor de LLM primeiro.",
+      "goToSettings": "Ir para Configurações → IA"
     },
     "skills": {
       "title": "Skills",
@@ -2082,6 +2279,12 @@
       "description": "Which skills are worth learning next? The ROI engine scores skills against your saved job descriptions using demand, salary impact, learning effort and what you already know.",
       "refresh": "Refresh",
       "getAdvice": "Ask AI what to learn",
+      "suggestProjects": "Suggest Projects",
+      "projectIdeas": "Project Ideas",
+      "projectIdeasDescription": "AI-generated project ideas to strengthen your portfolio, based on your skills and career goals.",
+      "projectIdeasLoading": "Generating project ideas…",
+      "projectIdeasContextLabel": "What kind of projects interest you?",
+      "projectIdeasContextPlaceholder": "e.g. AI tools, open-source, full-stack apps, mobile games…",
       "skill": "Skill",
       "jobsUnlocked": "Jobs unlocked",
       "salaryImpact": "Salary impact",
@@ -2117,7 +2320,9 @@
       "difficulty": "Dificuldade",
       "difficultyEasy": "Fácil",
       "difficultyMedium": "Média",
-      "difficultyHard": "Difícil"
+      "difficultyHard": "Difícil",
+      "saveAsFuture": "Save as Future Project",
+      "saved": "Saved"
     },
     "market": {
       "title": "Posição no mercado",
@@ -2160,6 +2365,12 @@
         "q2": "Which skill should I learn next?",
         "q3": "How can I improve my interview-to-accepted rate?",
         "q4": "What salary should I target?"
+      },
+      "confirm": {
+        "pendingAction": "Tool Execution Confirmation Required",
+        "execute": "Confirm & Execute",
+        "cancel": "Cancel",
+        "arguments": "Show Arguments"
       }
     },
     "education": {
@@ -2214,7 +2425,23 @@
       "search": "Buscar projetos…",
       "noResults": "Nenhum projeto corresponde à sua busca.",
       "repoSearch": "Buscar repositórios…",
-      "noRepoResults": "Nenhum repositório corresponde à sua busca."
+      "noRepoResults": "Nenhum repositório corresponde à sua busca.",
+      "status": {
+        "label": "Status",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "statusFilter": {
+        "all": "All",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "attachments": "Attachments",
+      "uploadAttachment": "Upload file",
+      "selected": "{count} selected",
+      "bulkDelete": "Delete {count}"
     },
     "achievements": {
       "title": "Conquistas",
@@ -2338,6 +2565,11 @@
       "agent": "Agente",
       "search": "Buscar"
     },
+    "skill": {
+      "coach": "Coach de Carreira",
+      "recruiter": "Recrutador",
+      "resumeAnalyst": "Analista de CV"
+    },
     "confirm": {
       "pendingAction": "Ação pendente",
       "execute": "Executar",
@@ -2358,11 +2590,186 @@
       "info": "Info",
       "audit": "Auditoria",
       "stats": "Estatísticas"
+    }
+  },
+  "onboarding": {
+    "stepOf": "Etapa {current} de {total}",
+    "skip": "Pular configuração",
+    "welcome": {
+      "kicker": "Comece",
+      "title": "Bem-vindo ao Taylor",
+      "description": "Importe seu CV ou seu perfil do LinkedIn para criar seu currículum mestre e completar seu perfil de uma vez — ou insira seus dados manualmente.",
+      "saveContinue": "Salvar e continuar",
+      "skipStep": "Pular esta etapa",
+      "cv": {
+        "kicker": "Arquivo CV",
+        "title": "Importe seu CV",
+        "description": "Envie um PDF, DOC ou DOCX. O Taylor analisa e completa seu perfil e seu currículum mestre.",
+        "action": "Enviar CV"
+      },
+      "linkedin": {
+        "kicker": "LinkedIn",
+        "title": "Importar do LinkedIn",
+        "description": "Abra seu perfil do LinkedIn → Mais (…) → Salvar em PDF e envie o PDF exportado aqui.",
+        "action": "Enviar PDF do LinkedIn"
+      },
+      "llmNotice": "Envie primeiro o seu arquivo — em seguida você conectará um provedor de IA, e a análise do CV começa automaticamente assim que ele estiver conectado.",
+      "manualLink": "ou complete seu perfil manualmente",
+      "importedBanner": "CV importado — seu perfil foi completado. Revise os dados abaixo."
     },
-    "skill": {
-      "coach": "Coach de Carreira",
-      "recruiter": "Recrutador",
-      "resumeAnalyst": "Analista de CV"
+    "llm": {
+      "kicker": "Provedor de IA",
+      "title": "Conecte seu provedor LLM",
+      "description": "O Taylor usa seu modelo para adaptar currículos e responder perguntas. As chaves ficam criptografadas nesta máquina.",
+      "test": "Testar conexão",
+      "testOk": "Conexão funcionando",
+      "testFailed": "Falha na conexão",
+      "saveContinue": "Salvar e continuar",
+      "keyRequired": "Este provedor requer uma chave de API.",
+      "baseUrlRequired": "{provider} requer uma URL base.",
+      "saveFailed": "Não foi possível salvar as configurações do provedor.",
+      "parseRetryFailed": "Provedor salvo, mas a análise do CV falhou. Verifique sua chave de API, teste a conexão e salve novamente.",
+      "parsePendingNotice": "Seu CV foi salvo — ele será analisado assim que você conectar seu provedor."
+    },
+    "resume": {
+      "kicker": "Currículo mestre",
+      "title": "Crie seu primeiro currículo mestre",
+      "description": "Tudo o que o Taylor escreve é adaptado do seu currículo mestre. Seu perfil e habilidades são extraídos dele automaticamente.",
+      "seedHint": "Campos encontrados em um currículo enviado substituem o que você digitou na etapa anterior.",
+      "already": "Currículo mestre pronto — seu perfil e habilidades foram extraídos dele.",
+      "uploaded": "Currículo enviado — seu perfil e habilidades foram extraídos.",
+      "continue": "Continuar"
+    },
+    "integrations": {
+      "kicker": "Conexões opcionais",
+      "title": "Conecte Gmail e GitHub",
+      "description": "Ambas são opcionais — conecte agora ou pule e conclua a configuração.",
+      "gmailTitle": "Gmail",
+      "gmailDescription": "Envie e-mails de prospecção e leia respostas na sua caixa. Usa uma senha de aplicativo do Gmail.",
+      "gmailSave": "Salvar Gmail",
+      "gmailSaved": "Salvo",
+      "gmailEmailRequired": "Digite seu endereço do Gmail.",
+      "githubTitle": "GitHub",
+      "githubDescription": "Importe seus repositórios para Perfil → Projetos.",
+      "githubConnected": "Conectado",
+      "githubImported": "Repositórios importados.",
+      "finish": "Concluir configuração"
+    },
+    "done": {
+      "kicker": "Tudo pronto",
+      "title": "Configuração concluída",
+      "description": "Você está pronto para adaptar currículos. Ajuste tudo depois em Configurações.",
+      "profile": "Sobre você",
+      "llm": "Provedor de IA",
+      "resume": "Currículo mestre",
+      "gmail": "Gmail",
+      "github": "GitHub",
+      "configured": "Configurado",
+      "skipped": "Ignorado",
+      "goDashboard": "Ir para o painel"
+    },
+    "settings": {
+      "runAgain": "Executar configuração novamente",
+      "runAgainHint": "Refaça o assistente: provedor, currículo mestre e conexões."
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Entrar",
+      "subtitle": "Bem-vindo de volta — entre para continuar.",
+      "lastUsed": "Último uso",
+      "identifier": "E-mail ou nome de usuário",
+      "identifierPlaceholder": "voce@exemplo.com",
+      "password": "Senha",
+      "submit": "Entrar",
+      "noAccount": "Não tem uma conta?",
+      "createAccount": "Crie uma",
+      "or": "ou",
+      "continueWithGoogle": "Continuar com o Google",
+      "invalidCredentials": "Credenciais inválidas",
+      "togglePasswordVisibility": "Mostrar u ocultar la senha",
+      "googleNotConfigured": "O login com Google ainda não está configurado neste servidor.",
+      "needsVerification": "Verifique seu e-mail antes de entrar.",
+      "continueWithGithub": "Continuar com GitHub",
+      "continueWithLinkedin": "Continuar com LinkedIn",
+      "githubNotConfigured": "O login com o GitHub ainda não está configurado neste servidor.",
+      "linkedinNotConfigured": "O login com o LinkedIn ainda não está configurado neste servidor."
+    },
+    "register": {
+      "title": "Crie sua conta",
+      "subtitle": "Acompanhe e personalize suas candidaturas com o Taylor.",
+      "email": "E-mail",
+      "username": "Nome de usuário",
+      "usernameHint": "3–32 caracteres: letras minúsculas, números e sublinhados",
+      "password": "Senha",
+      "passwordHint": "Pelo menos 12 caracteres",
+      "confirmPassword": "Confirme a senha",
+      "submit": "Criar conta",
+      "haveAccount": "Já tem uma conta?",
+      "signIn": "Entrar",
+      "conflict": "Já existe uma conta com esse e-mail ou nome de usuário",
+      "passwordMismatch": "As senhas não coincidem",
+      "verificationTitle": "Verifique seu e-mail",
+      "verificationBody": "Enviamos um link de verificação para {email}. Abra-o para ativar sua conta.",
+      "backToLogin": "Voltar ao login"
+    },
+    "resend": {
+      "button": "Reenviar e-mail",
+      "sent": "Se esse endereço não estiver verificado, um novo e-mail acabou de ser enviado."
+    },
+    "verifyEmail": {
+      "title": "Verificação de e-mail",
+      "verifying": "Verificando seu endereço de e-mail…",
+      "successTitle": "E-mail verificado",
+      "successBody": "Sua conta está ativa — você já pode entrar.",
+      "signIn": "Entrar",
+      "invalid": "Este link de verificação é inválido ou expirou.",
+      "missing": "Este link de verificação está incompleto.",
+      "failed": "A verificação falhou — tente novamente."
+    },
+    "twoFa": {
+      "title": "Autenticação em duas etapas",
+      "subtitle": "Digite o código de 6 dígitos do seu app autenticador ou um código de recuperação.",
+      "code": "Código",
+      "codePlaceholder": "123456",
+      "submit": "Verificar",
+      "invalidCode": "Código de autenticação inválido",
+      "backToLogin": "Voltar para entrar"
+    },
+    "errors": {
+      "rateLimited": "Muitas tentativas — aguarde um momento e tente novamente.",
+      "generic": "Algo deu errado. Tente novamente.",
+      "network": "Não foi possível conectar ao servidor.",
+      "invalidCredentials": "Credenciais inválidas"
+    },
+    "session": {
+      "signOut": "Sair"
+    },
+    "brand": {
+      "headline": "Cada candidatura, do rascunho à resposta.",
+      "body": "Envie um currículo mestre, adapte a cada vaga e acompanhe empresas, contatos e entrevistas.",
+      "note": "Executa localmente — seus dados ficam nesta máquina."
+    },
+    "google": {
+      "invalid_state": "Não foi possível verificar o login com Google. Tente novamente.",
+      "exchange_failed": "Falha no login com Google. Tente novamente.",
+      "no_email": "Essa conta do Google não tem endereço de e-mail.",
+      "link_required": "Nenhuma conta corresponde a esse e-mail do Google. Entre primeiro com sua senha.",
+      "provision_failed": "Não foi possível criar sua conta com Google. Tente novamente."
+    },
+    "github": {
+      "invalid_state": "Não foi possível verificar o login com o GitHub. Tente novamente.",
+      "exchange_failed": "Falha ao entrar com o GitHub. Tente novamente.",
+      "no_email": "Essa conta do GitHub não possui um endereço de e-mail.",
+      "link_required": "Nenhuma conta corresponde a este e-mail do GitHub. Entre com sua senha primeiro.",
+      "provision_failed": "Não foi possível criar sua conta a partir do GitHub. Tente novamente."
+    },
+    "linkedin": {
+      "invalid_state": "Não foi possível verificar o login com o LinkedIn. Tente novamente.",
+      "exchange_failed": "Falha ao entrar com o LinkedIn. Tente novamente.",
+      "no_email": "Essa conta do LinkedIn não possui um endereço de e-mail.",
+      "link_required": "Nenhuma conta corresponde a este e-mail do LinkedIn. Entre com sua senha primeiro.",
+      "provision_failed": "Não foi possível criar sua conta a partir do LinkedIn. Tente novamente."
     }
   }
 }

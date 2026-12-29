@@ -17,6 +17,21 @@ export type LLMProvider =
 // "do not send the parameter" — the default for max compatibility.
 export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high';
 
+// Supported LLM providers, in the order shown by UI pickers (settings,
+// onboarding). Kept here so every picker shares one source of truth.
+export const PROVIDERS: LLMProvider[] = [
+  'openai',
+  'openai_compatible',
+  'azure_foundry',
+  'anthropic',
+  'openrouter',
+  'gemini',
+  'deepseek',
+  'groq',
+  'huggingface',
+  'ollama',
+];
+
 export interface LLMConfig {
   provider: LLMProvider;
   model: string;
@@ -260,6 +275,12 @@ export const PROVIDER_MODELS: Record<LLMProvider, string[]> = {
     'qwen/qwen-2.5-72b-instruct',
   ],
   gemini: [
+    'gemini-3.8-flash',
+    'gemini-3.7-flash',
+    'gemini-3.6-flash',
+    'gemini-3.5-flash',
+    'gemini-3.1-flash-lite',
+    'gemini-3.1-pro-preview',
     'gemini-3-flash-preview',
     'gemini-2.5-flash',
     'gemini-2.5-pro',

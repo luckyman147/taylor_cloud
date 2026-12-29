@@ -1,9 +1,10 @@
-"""Tests for the real SQLAlchemy/SQLite layer (app.database.Database).
+"""Tests for the real SQLAlchemy layer (app.database.Database).
 
 Every integration test mocks `db`, so the actual persistence layer was barely
-exercised. These run a real SQLite database against a temp file, so CRUD,
-master-resume assignment, the jobs ``metadata_json`` round-trip, applications,
-and stats are verified end-to-end on the storage.
+exercised. These run a real PostgreSQL database (the shared resume_matcher_test
+schema, emptied per test), so CRUD, master-resume assignment, the jobs
+``metadata_json`` round-trip, applications, and stats are verified end-to-end
+on the storage.
 """
 
 import pytest
@@ -13,8 +14,8 @@ from app.db_engine import init_models_sync, make_sync_engine
 
 
 @pytest.fixture
-async def db(tmp_path):
-    database = Database(db_path=tmp_path / "test_db.db")
+async def db():
+    database = Database()
     yield database
     await database.close()
 
@@ -95,8 +96,8 @@ class TestResumeCrud:
         assert updated["another"] == 1
         assert updated["template_settings"] == {"template": "modern"}
 
-    def test_interview_prep_migration_is_idempotent(self, tmp_path):
-        engine = make_sync_engine(tmp_path / "old.db")
+    def test_interview_prep_migration_is_idempotent(self, scratch_database):
+        engine = make_sync_engine(str(scratch_database))
         try:
             with engine.begin() as conn:
                 conn.exec_driver_sql(
@@ -112,10 +113,11 @@ class TestResumeCrud:
             init_models_sync(engine)
             init_models_sync(engine)
 
+            from sqlalchemy import inspect as sa_inspect
+
             with engine.begin() as conn:
-                columns = conn.exec_driver_sql("PRAGMA table_info(resumes)").mappings().all()
-            names = [column["name"] for column in columns]
-            assert names.count("interview_prep") == 1
+                columns = {c["name"] for c in sa_inspect(conn).get_columns("resumes")}
+            assert "interview_prep" in columns
         finally:
             engine.dispose()
 
@@ -153,8 +155,8 @@ class TestCareerProfileColumns:
         assert profile is not None
         assert profile["work_experience"] == []
 
-    def test_career_profile_migration_is_idempotent(self, tmp_path):
-        engine = make_sync_engine(tmp_path / "old.db")
+    def test_career_profile_migration_is_idempotent(self, scratch_database):
+        engine = make_sync_engine(str(scratch_database))
         try:
             with engine.begin() as conn:
                 conn.exec_driver_sql(
@@ -171,16 +173,15 @@ class TestCareerProfileColumns:
             init_models_sync(engine)
             init_models_sync(engine)
 
+            from sqlalchemy import inspect as sa_inspect
+
             with engine.begin() as conn:
-                columns = conn.exec_driver_sql(
-                    "PRAGMA table_info(career_profiles)"
-                ).mappings().all()
-            names = [column["name"] for column in columns]
-            assert names.count("work_experience") == 1
-            assert names.count("source_resume_id") == 1
-            assert names.count("source_resume_title") == 1
-            assert names.count("languages") == 1
-            assert names.count("awards") == 1
+                columns = {c["name"] for c in sa_inspect(conn).get_columns("career_profiles")}
+            assert "work_experience" in columns
+            assert "source_resume_id" in columns
+            assert "source_resume_title" in columns
+            assert "languages" in columns
+            assert "awards" in columns
 
             # Pre-migration rows keep NULL in the new columns; re-running the
             # migration must backfill them to an empty JSON array.

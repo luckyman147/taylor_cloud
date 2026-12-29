@@ -29,7 +29,7 @@ uv run python -m e2e_monitor sweep
 The harness gate requires **both** `RM_E2E_MONITOR=1` and a configured LLM key (via `LLM_API_KEY` or the project's config). If either is absent the gate refuses with an explanatory message — nothing runs.
 
 The sweep:
-1. Seeds an isolated `DATA_DIR` (your real SQLite DB is never touched).
+1. Seeds an isolated `DATA_DIR` plus a per-sweep scratch PostgreSQL database (your real data is never touched).
 2. Boots the backend in-process.
 3. Tailors the master resume against 3–4 bundled JDs.
 4. Attempts PDF renders (skipped/degraded if `node` or the frontend is absent).
@@ -83,6 +83,6 @@ This harness is designed so that cloning the repo and running normal workflows i
 | No import side effects | The package is not imported by `app/`, `tests/`, or any other module |
 | Not in the pre-push hook | `.githooks/pre-push` runs `pytest` only — no e2e sweep |
 | Gitignored skill | `.claude/skills/monitor-e2e/` is gitignored; the playbook source is committed but the runnable skill is local-only |
-| Isolated `DATA_DIR` | The sweep never reads or writes the developer's real database |
+| Isolated `DATA_DIR` + scratch DB | The sweep runs the backend on a per-sweep PostgreSQL database (`pgiso.py`) and an isolated `DATA_DIR`, so it never reads or writes the developer's real database or uploads |
 
 Result: approximately zero random cloners' agents will ever run or even see the monitor.

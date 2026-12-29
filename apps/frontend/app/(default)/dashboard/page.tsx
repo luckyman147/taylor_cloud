@@ -2,6 +2,7 @@
 
 import { ResumeUploadDialog } from '@/components/dashboard/resume-upload-dialog';
 import { MasterResumeChoiceDialog } from '@/components/dashboard/master-resume-choice-dialog';
+import { UserChip } from '@/components/common/user-chip';
 import { useState, useEffect, useCallback, useRef, type KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useTranslations } from '@/lib/i18n';
+import { exportAllResumesPdf } from '@/lib/api/resume';
 
 import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
 import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
@@ -27,6 +29,8 @@ import UserRound from 'lucide-react/dist/esm/icons/user-round';
 import Users from 'lucide-react/dist/esm/icons/users';
 import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
+import Download from 'lucide-react/dist/esm/icons/download';
+import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
 
 import {
   fetchResume,
@@ -38,6 +42,7 @@ import {
   type ResumeListItem,
 } from '@/lib/api/resume';
 import { useStatusCache } from '@/lib/context/status-cache';
+import { lsGet, lsRemove, lsSet } from '@/lib/storage';
 
 type ProcessingStatus = 'pending' | 'processing' | 'ready' | 'failed' | 'loading';
 
@@ -54,6 +59,9 @@ export default function DashboardPage() {
   const tailoredSectionRef = useRef<HTMLDivElement>(null);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [isMasterChoiceDialogOpen, setIsMasterChoiceDialogOpen] = useState(false);
+  const [isExportingAll, setIsExportingAll] = useState(false);
+  const [exportDropdownOpen, setExportDropdownOpen] = useState(false);
+  const exportDropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
   const {
@@ -67,7 +75,7 @@ export default function DashboardPage() {
   const loadRequestIdRef = useRef(0);
   const jobSnippetCacheRef = useRef<Record<string, string>>({});
   const [currentPage, setCurrentPage] = useState(1);
-  const ITEMS_PER_PAGE = 4;
+  const ITEMS_PER_PAGE = 6;
 
   const isLlmConfigured = !statusLoading && systemStatus?.llm_configured;
 
@@ -84,6 +92,26 @@ export default function DashboardPage() {
     return date.toLocaleDateString(dateLocale, { month: 'short', day: '2-digit', year: 'numeric' });
   };
 
+  const handleExportAllPdf = async (filter: 'all' | 'masters' | 'tailored' = 'all') => {
+    setExportDropdownOpen(false);
+    setIsExportingAll(true);
+    try {
+      const blob = await exportAllResumesPdf(filter);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'resumes_export.zip';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Export failed:', err);
+    } finally {
+      setIsExportingAll(false);
+    }
+  };
+
   const checkResumeStatus = useCallback(async (resumeId: string) => {
     try {
       setProcessingStatus('loading');
@@ -92,7 +120,7 @@ export default function DashboardPage() {
       setProcessingStatus(status as ProcessingStatus);
     } catch (err: unknown) {
       if (err instanceof Error && err.message.includes('404')) {
-        localStorage.removeItem('master_resume_id');
+        lsRemove('master_resume_id');
         setMasterResumeId(null);
         return;
       }
@@ -101,12 +129,24 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    const storedId = localStorage.getItem('master_resume_id');
+    const storedId = lsGet('master_resume_id');
     if (storedId) {
       setMasterResumeId(storedId);
       checkResumeStatus(storedId);
     }
   }, [checkResumeStatus]);
+
+  // Close export dropdown on outside click
+  useEffect(() => {
+    if (!exportDropdownOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      if (exportDropdownRef.current && !exportDropdownRef.current.contains(e.target as Node)) {
+        setExportDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [exportDropdownOpen]);
 
   const loadTailoredResumes = useCallback(async () => {
     try {
@@ -114,17 +154,17 @@ export default function DashboardPage() {
       const mastersList = data.filter((r) => r.is_master);
       setMasters(mastersList);
 
-      const storedId = localStorage.getItem('master_resume_id');
+      const storedId = lsGet('master_resume_id');
       const resolvedMasterId = mastersList.some((r) => r.resume_id === storedId)
         ? storedId
         : (mastersList[0]?.resume_id ?? null);
 
       if (resolvedMasterId) {
-        localStorage.setItem('master_resume_id', resolvedMasterId);
+        lsSet('master_resume_id', resolvedMasterId);
         setMasterResumeId(resolvedMasterId);
         checkResumeStatus(resolvedMasterId);
       } else {
-        localStorage.removeItem('master_resume_id');
+        lsRemove('master_resume_id');
         setMasterResumeId(null);
         setProcessingStatus('loading');
       }
@@ -181,7 +221,7 @@ export default function DashboardPage() {
   }, [loadTailoredResumes, checkResumeStatus]);
 
   const handleUploadComplete = (resumeId: string) => {
-    localStorage.setItem('master_resume_id', resumeId);
+    lsSet('master_resume_id', resumeId);
     setMasterResumeId(resumeId);
     checkResumeStatus(resumeId);
     incrementResumes();
@@ -243,7 +283,7 @@ export default function DashboardPage() {
       await deleteResume(resumeId);
       decrementResumes();
       if (resumeId === masterResumeId) {
-        localStorage.removeItem('master_resume_id');
+        lsRemove('master_resume_id');
         setMasterResumeId(null);
         setProcessingStatus('loading');
       }
@@ -375,6 +415,8 @@ export default function DashboardPage() {
                 {t('nav.settings')}
               </Button>
             </Link>
+            <span className="mx-1 hidden h-8 w-px bg-[#e6e3dc] sm:block" aria-hidden="true" />
+            <UserChip />
           </div>
         </div>
 
@@ -449,20 +491,64 @@ export default function DashboardPage() {
               {t('dashboard.masters')}
             </h2>
             {masters.length > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-ink  text-xs uppercase"
-                onClick={() => setIsUploadDialogOpen(true)}
-              >
-                <Plus className="w-3.5 h-3.5 mr-1" />
-                {t('dashboard.addAnotherResume')}
-              </Button>
+              <div className="flex items-center gap-2">
+                <div ref={exportDropdownRef} className="relative">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-ink text-xs uppercase"
+                    disabled={isExportingAll}
+                    onClick={() => setExportDropdownOpen((o) => !o)}
+                  >
+                    {isExportingAll ? (
+                      <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5 mr-1" />
+                    )}
+                    Export PDFs
+                    <ChevronDown className="w-3 h-3 ml-1" />
+                  </Button>
+                  {exportDropdownOpen && (
+                    <div className="absolute right-0 top-full mt-1 z-50 bg-white border border-[#e6e3dc] rounded-xl shadow-sw-md py-1 min-w-[160px]">
+                      <button
+                        className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left hover:bg-secondary transition-colors"
+                        onClick={() => handleExportAllPdf('all')}
+                      >
+                        <Download className="h-4 w-4 text-ink-soft" />
+                        All Resumes
+                      </button>
+                      <button
+                        className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left hover:bg-secondary transition-colors"
+                        onClick={() => handleExportAllPdf('masters')}
+                      >
+                        <Download className="h-4 w-4 text-ink-soft" />
+                        Masters Only
+                      </button>
+                      <button
+                        className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left hover:bg-secondary transition-colors"
+                        onClick={() => handleExportAllPdf('tailored')}
+                      >
+                        <Download className="h-4 w-4 text-ink-soft" />
+                        Tailored Only
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-ink  text-xs uppercase"
+                  onClick={() => setIsUploadDialogOpen(true)}
+                >
+                  <Plus className="w-3.5 h-3.5 mr-1" />
+                  {t('dashboard.addAnotherResume')}
+                </Button>
+              </div>
             )}
           </div>
           {masters.length === 0 ? (
             !isLlmConfigured && !statusLoading ? (
-              <Link href="/settings" className="block">
+              <Link href="/onboarding" className="block">
                 <div className="border border-dashed border-warning bg-[#fbf6e9] p-8 hover:shadow-sw-sm transition-shadow">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 border-2 border-warning bg-white flex items-center justify-center shrink-0">
@@ -505,7 +591,7 @@ export default function DashboardPage() {
               {masters.map((master) => (
                 <div
                   key={master.resume_id}
-                  className="border border-ink p-6 hover:shadow-sw-sm transition-shadow cursor-pointer rounded-xl"
+                  className="border border-ink p-6 hover:shadow-sw-sm transition-shadow cursor-pointer rounded-xl group"
                   onClick={() => router.push(`/resumes/${master.resume_id}`)}
                 >
                   <div className="flex items-start justify-between">
@@ -543,16 +629,16 @@ export default function DashboardPage() {
                               <RefreshCw className="w-4 h-4" />
                             )}
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-[#fdf3f2]"
-                            onClick={(e) => handleDeleteAndReupload(e, master.resume_id)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
                         </>
                       )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-red-600 hover:text-red-700 hover:bg-[#fdf3f2]"
+                        onClick={(e) => handleDeleteAndReupload(e, master.resume_id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                       <ChevronRight className="w-4 h-4 text-ink-soft" />
                     </div>
                   </div>
@@ -608,7 +694,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {tailoredResumes
                   .slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
                   .map((resume) => {

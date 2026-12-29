@@ -59,7 +59,7 @@ export function ContactDetailsDialog({
 
   const name = contact.name || t('common.unknown');
 
-  const rows: { label: string; value: string; href?: string }[] = [
+  const rows: { label: string; value: string; href?: string; external?: boolean }[] = [
     {
       label: t('contacts.form.email'),
       value: contact.email ?? '—',
@@ -168,9 +168,7 @@ export function ContactDetailsDialog({
               <dt className="text-[11px] font-bold uppercase tracking-wider text-ink-soft">
                 {t('contacts.form.description')}
               </dt>
-              <dd className="mt-1 whitespace-pre-wrap text-sm text-ink">
-                {contact.description}
-              </dd>
+              <dd className="mt-1 whitespace-pre-wrap text-sm text-ink">{contact.description}</dd>
             </div>
           )}
         </div>

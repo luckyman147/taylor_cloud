@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.auth.context import get_user_id
 from app.schemas.job_scraper import (
     MCPConfigureRequest,
     MCPStatusResponse,
@@ -543,9 +544,10 @@ async def oauth_authorize(server_id: str, request: OAuthAuthorizeRequest) -> dic
     # Generate PKCE pair
     code_verifier, code_challenge = generate_pkce_pair()
 
-    # Generate state
-    state = generate_oauth_state(
-        user_id="current",  # TODO: Get from auth
+    # Generate state (single-use row in auth_state — claim happens inside
+    # validate_oauth_state at callback time, plan §4.2)
+    state = await generate_oauth_state(
+        user_id=get_user_id() or "local",
         server_id=server_id,
         code_verifier=code_verifier,
         redirect_uri=request.redirect_uri,
@@ -578,7 +580,7 @@ async def oauth_callback(server_id: str, request: OAuthCallbackRequest) -> dict[
     Validates the state, exchanges the code for tokens, and stores them.
     """
     from app.database import db
-    from app.services.mcp.oauth.state import validate_oauth_state, mark_state_used
+    from app.services.mcp.oauth.state import validate_oauth_state
     from app.services.mcp.oauth.client import oauth_client
 
     # Get server
@@ -586,19 +588,17 @@ async def oauth_callback(server_id: str, request: OAuthCallbackRequest) -> dict[
     if not server:
         raise HTTPException(status_code=404, detail="Server not found")
 
-    # Validate state
-    state_result = validate_oauth_state(
+    # Claim the state (atomic single-use) + validate ownership in one step —
+    # replays die here before any code exchange (auth plan §4.2).
+    state_result = await validate_oauth_state(
         request.state,
-        expected_user_id="current",  # TODO: Get from auth
+        expected_user_id=get_user_id() or "local",
         expected_server_id=server_id,
     )
 
     if isinstance(state_result, str):
         # Error message
         raise HTTPException(status_code=422, detail=f"Invalid OAuth state: {state_result}")
-
-    # Mark state as used (single-use)
-    mark_state_used(request.state)
 
     # Get credential
     credential = await db.get_mcp_credential_for_server(server_id)

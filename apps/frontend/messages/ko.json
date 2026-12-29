@@ -31,7 +31,8 @@
     "unknown": "알 수 없음",
     "keysCleared": "API 키가 성공적으로 삭제되었습니다",
     "databaseReset": "데이터베이스가 성공적으로 초기화되었습니다",
-    "popupBlocked": "팝업이 차단되었습니다. 팝업을 허용하거나 다음 URL을 직접 열어주세요: {url}"
+    "popupBlocked": "팝업이 차단되었습니다. 팝업을 허용하거나 다음 URL을 직접 열어주세요: {url}",
+    "done": "완료"
   },
   "home": {
     "brandLine1": "Resume",
@@ -123,6 +124,7 @@
     "createAndPreview": "만들고 미리보기",
     "unsavedDraft": "저장되지 않은 초안",
     "personalInfo": "개인 정보",
+    "chooseFromProfile": "프로필에서 선택",
     "summary": "요약",
     "experience": "경력",
     "education": "학력",
@@ -262,14 +264,14 @@
         "experience": "경력",
         "projects": "프로젝트",
         "skills": "기술",
+        "summary": "전문 요약",
         "noItemsSelected": "항목을 하나 이상 선택하세요",
         "noItemsAvailable": "다시 생성할 항목이 없습니다. 먼저 경험, 프로젝트, 기술 또는 요약을 추가하세요.",
         "itemCount": {
           "one": "{count}개 항목",
           "other": "{count}개 항목"
         },
-        "continueButton": "계속",
-        "summary": "전문 요약"
+        "continueButton": "계속"
       },
       "instructionDialog": {
         "title": "무엇을 개선하고 싶으신가요?",
@@ -470,47 +472,6 @@
         "red": "빨강",
         "custom": "사용자 지정"
       },
-      "pageSize": "용지 크기",
-      "margins": "여백 (mm)",
-      "margin": {
-        "top": "위",
-        "bottom": "아래",
-        "left": "왼쪽",
-        "right": "오른쪽"
-      },
-      "spacing": "간격",
-      "spacingSection": "섹션",
-      "spacingItems": "항목",
-      "spacingLines": "줄",
-      "paddingTop": "위쪽 안쪽여백",
-      "paddingRight": "오른쪽 안쪽여백",
-      "paddingBottom": "아래쪽 안쪽여백",
-      "paddingLeft": "왼쪽 안쪽여백",
-      "fontSize": "글꼴 크기",
-      "baseFontSize": "기본",
-      "headerScale": "제목",
-      "headerFontFamily": "제목",
-      "bodyFontFamily": "본문",
-      "fontNames": {
-        "serif": "세리프",
-        "sans": "산세리프",
-        "mono": "모노스페이스",
-        "timesRoman": "Times"
-      },
-      "options": "옵션",
-      "compactMode": "컴팩트 모드",
-      "contactIcons": "연락처 아이콘",
-      "effectiveOutput": "적용된 출력",
-      "effectiveMargins": "여백 (mm): 위{top} 아래{bottom} 왼{left} 오{right}",
-      "effectiveSectionGap": "섹션 간격",
-      "effectiveItemGap": "항목 간격",
-      "effectiveLineHeight": "줄 간격",
-      "effectiveBaseFont": "기본 글꼴",
-      "effectiveHeaderScale": "제목 배율",
-      "effectiveHeaderFont": "제목 글꼴",
-      "effectiveBodyFont": "본문 글꼴",
-      "compactHint": "컴팩트 모드는 간격과 줄 높이를 좁힙니다. 여백과 기본 글꼴 크기는 그대로 유지됩니다.",
-      "resetDefaults": "기본값으로 재설정",
       "dateFormat": "Date Format",
       "dateFormats": {
         "short": "Short name (Sep 2020)",
@@ -539,7 +500,37 @@
         "mm": "Millimeters (mm)",
         "percent": "Percent of page"
       },
+      "pageSize": "용지 크기",
+      "margins": "여백 (mm)",
+      "margin": {
+        "top": "위",
+        "bottom": "아래",
+        "left": "왼쪽",
+        "right": "오른쪽"
+      },
+      "spacing": "간격",
+      "spacingSection": "섹션",
+      "spacingItems": "항목",
+      "spacingLines": "줄",
       "typography": "Typography",
+      "paddingTop": "위쪽 안쪽여백",
+      "paddingRight": "오른쪽 안쪽여백",
+      "paddingBottom": "아래쪽 안쪽여백",
+      "paddingLeft": "왼쪽 안쪽여백",
+      "fontSize": "글꼴 크기",
+      "baseFontSize": "기본",
+      "headerScale": "제목",
+      "headerFontFamily": "제목",
+      "bodyFontFamily": "본문",
+      "fontNames": {
+        "serif": "세리프",
+        "sans": "산세리프",
+        "mono": "모노스페이스",
+        "timesRoman": "Times"
+      },
+      "options": "옵션",
+      "compactMode": "컴팩트 모드",
+      "contactIcons": "연락처 아이콘",
       "bulletMarker": "Bullet Marker",
       "listSeparator": "List Separator",
       "markerOptions": {
@@ -604,7 +595,18 @@
       },
       "borderEnabled": "Show",
       "ptUnit": "pt",
+      "effectiveOutput": "적용된 출력",
+      "effectiveMargins": "여백 (mm): 위{top} 아래{bottom} 왼{left} 오{right}",
+      "effectiveSectionGap": "섹션 간격",
+      "effectiveItemGap": "항목 간격",
+      "effectiveLineHeight": "줄 간격",
       "effectiveListLineHeight": "List Line Height",
+      "effectiveBaseFont": "기본 글꼴",
+      "effectiveHeaderScale": "제목 배율",
+      "effectiveHeaderFont": "제목 글꼴",
+      "effectiveBodyFont": "본문 글꼴",
+      "compactHint": "컴팩트 모드는 간격과 줄 높이를 좁힙니다. 여백과 기본 글꼴 크기는 그대로 유지됩니다.",
+      "resetDefaults": "기본값으로 재설정",
       "workShowBy": "Show work experience by",
       "workDatesBy": "Show dates by",
       "workLocationBy": "Show location by",
@@ -661,26 +663,6 @@
       "jdMatchAnalysis": "채용공고 매칭 분석",
       "interviewPrep": "면접 준비"
     },
-    "alerts": {
-      "saveNotAvailable": "저장은 기존 이력서를 편집할 때만 사용할 수 있습니다.",
-      "saveFailed": "이력서 저장에 실패했습니다. 다시 시도해 주세요.",
-      "saveAsMasterSuccess": "마스터 이력서로 저장되었습니다",
-      "saveAsMasterFailed": "마스터 이력서로 저장하지 못했습니다. 다시 시도해 주세요.",
-      "coverLetterSaveSuccess": "자기소개서가 저장되었습니다",
-      "outreachSaveSuccess": "아웃리치 메시지가 저장되었습니다",
-      "downloadSuccess": "이력서가 다운로드되었습니다",
-      "reloadFailed": "변경 사항은 적용되었지만 이력서를 다시 불러오지 못했습니다. 페이지를 새로고침해 주세요.",
-      "downloadNotAvailable": "다운로드는 저장된 이력서에서만 사용할 수 있습니다.",
-      "downloadFailed": "이력서 다운로드에 실패했습니다. 다시 시도해 주세요.",
-      "coverLetterSaveFailed": "자기소개서 저장에 실패했습니다. 다시 시도해 주세요.",
-      "coverLetterDownloadRequiresResume": "자기소개서를 다운로드하려면 먼저 이력서를 저장하세요.",
-      "coverLetterMissing": "자기소개서가 없습니다. 설정에서 자기소개서 생성을 활성화하고 이력서를 맞춤화하세요.",
-      "coverLetterDownloadFailed": "자기소개서 다운로드에 실패했습니다: {error}",
-      "outreachSaveFailed": "아웃리치 메시지 저장에 실패했습니다. 다시 시도해 주세요.",
-      "coverLetterGenerateFailed": "자기소개서 생성에 실패했습니다: {error}",
-      "outreachGenerateFailed": "아웃리치 메시지 생성에 실패했습니다: {error}",
-      "interviewPrepGenerateFailed": "면접 준비 자료 생성에 실패했습니다: {error}"
-    },
     "editorModes": {
       "design": "Design",
       "content": "Content"
@@ -720,6 +702,26 @@
       "saveAsMasterConfirmTitle": "마스터 이력서로 저장할까요?",
       "saveAsMasterConfirmDescription": "이 이력서는 향후 채용 공고 맞춤화의 기반이 됩니다. 다른 마스터 이력서는 유지됩니다.",
       "saveAsMasterConfirmLabel": "마스터 이력서로 저장"
+    },
+    "alerts": {
+      "saveNotAvailable": "저장은 기존 이력서를 편집할 때만 사용할 수 있습니다.",
+      "saveFailed": "이력서 저장에 실패했습니다. 다시 시도해 주세요.",
+      "saveAsMasterSuccess": "마스터 이력서로 저장되었습니다",
+      "saveAsMasterFailed": "마스터 이력서로 저장하지 못했습니다. 다시 시도해 주세요.",
+      "coverLetterSaveSuccess": "자기소개서가 저장되었습니다",
+      "outreachSaveSuccess": "아웃리치 메시지가 저장되었습니다",
+      "downloadSuccess": "이력서가 다운로드되었습니다",
+      "reloadFailed": "변경 사항은 적용되었지만 이력서를 다시 불러오지 못했습니다. 페이지를 새로고침해 주세요.",
+      "downloadNotAvailable": "다운로드는 저장된 이력서에서만 사용할 수 있습니다.",
+      "downloadFailed": "이력서 다운로드에 실패했습니다. 다시 시도해 주세요.",
+      "coverLetterSaveFailed": "자기소개서 저장에 실패했습니다. 다시 시도해 주세요.",
+      "coverLetterDownloadRequiresResume": "자기소개서를 다운로드하려면 먼저 이력서를 저장하세요.",
+      "coverLetterMissing": "자기소개서가 없습니다. 설정에서 자기소개서 생성을 활성화하고 이력서를 맞춤화하세요.",
+      "coverLetterDownloadFailed": "자기소개서 다운로드에 실패했습니다: {error}",
+      "outreachSaveFailed": "아웃리치 메시지 저장에 실패했습니다. 다시 시도해 주세요.",
+      "coverLetterGenerateFailed": "자기소개서 생성에 실패했습니다: {error}",
+      "outreachGenerateFailed": "아웃리치 메시지 생성에 실패했습니다: {error}",
+      "interviewPrepGenerateFailed": "면접 준비 자료 생성에 실패했습니다: {error}"
     },
     "projectsDialog": {
       "title": "프로필에서 프로젝트 추가",
@@ -1177,7 +1179,184 @@
       "saveFailed": "이메일 설정을 저장하지 못했습니다.",
       "invalidPort": "잘못된 포트 번호입니다.",
       "togglePasswordVisibility": "앱 비밀번호 표시 전환"
+    },
+    "security": {
+      "title": "보안",
+      "password": {
+        "title": "비밀번호",
+        "current": "현재 비밀번호",
+        "new": "새 비밀번호",
+        "code": "인증 코드",
+        "change": "비밀번호 변경",
+        "changed": "비밀번호가 변경되었습니다. 다른 세션은 로그아웃되었습니다."
+      },
+      "twoFa": {
+        "title": "2단계 인증",
+        "disabledDesc": "Google Authenticator나 Authy 같은 인증 앱으로 계정을 보호하세요.",
+        "enable": "2FA 활성화",
+        "scan": "인증 앱으로 QR 코드를 스캔한 뒤 표시된 코드로 확인하세요.",
+        "manualKey": "스캔할 수 없나요? 이 키를 입력하세요",
+        "verifyCode": "확인 코드",
+        "activate": "활성화",
+        "enabledDesc": "계정에 2단계 인증이 활성화되어 있습니다.",
+        "recoveryCodes": "복구 코드",
+        "recoveryRemaining": "사용하지 않은 복구 코드가 {count}개 남았습니다.",
+        "newRecovery": "새 복구 코드 생성",
+        "generate": "생성",
+        "disable": "2FA 비활성화",
+        "confirmDisable": "2FA 끄기",
+        "codesWarning": "안전한 곳에 보관하세요 — 각 코드는 한 번만 사용되며 다시 표시되지 않습니다.",
+        "copy": "복사",
+        "copied": "복사됨",
+        "done": "저장했습니다",
+        "disabled": "2단계 인증이 꺼졌습니다.",
+        "clockHint": "코드는 30초마다 새로 고쳐집니다. 계속 실패하면 기기 시각이 자동으로 설정되어 있는지 확인하세요.",
+        "startOver": "처음부터 다시 (새 QR)"
+      },
+      "sessions": {
+        "title": "활성 세션",
+        "current": "이 기기",
+        "signOut": "로그아웃",
+        "revoke": "로그아웃",
+        "empty": "다른 활성 세션이 없습니다.",
+        "issuedAt": "{date} 로그인",
+        "unknownDevice": "알 수 없는 기기"
+      }
+    },
+    "github": {
+      "title": "GitHub 연동",
+      "description": "GitHub 계정을 연결하고 저장소 연동을 위한 OAuth 앱 자격 증명을 구성합니다.",
+      "connectionTitle": "GitHub 연결",
+      "connectionDesc": "GitHub 계정을 연동하여 저장소에 접근하고 데이터를 동기화합니다.",
+      "connectedAs": "@{user}(으)로 연결됨",
+      "disconnected": "연결되지 않음",
+      "disconnect": "연결 해제",
+      "connectOAuth": "GitHub으로 연결",
+      "patPlaceholder": "또는 개인 액세스 토큰 (PAT) 입력...",
+      "connectPat": "PAT로 연결",
+      "oauthAppTitle": "GitHub OAuth 앱",
+      "oauthAppDesc": "고유한 OAuth 클라이언트를 사용하려면 사용자 정의 자격 증명을 제공하세요.",
+      "callbackUrl": "인증 콜백 URL",
+      "clientId": "클라이언트 ID",
+      "clientSecret": "클라이언트 시크릿",
+      "secretSaved": "•••••••• (시크릿 저장됨)",
+      "copy": "복사",
+      "copied": "복사됨"
+    },
+    "linkedin": {
+      "title": "LinkedIn 세션",
+      "description": "LinkedIn 브라우저 쿠키를 붙여넣으면 채용 검색에서 LinkedIn 세션을 사용할 수 있습니다. 쿠키는 암호화되며 다시 표시되지 않습니다.",
+      "configured": "세션 설정됨",
+      "notConfigured": "세션 없음",
+      "updatedAt": "업데이트: {date}",
+      "unlink": "연결 해제",
+      "howTo": "로그인한 상태에서 linkedin.com을 열고 DevTools → Application → Cookies로 이동한 뒤 li_at과 JSESSIONID 값을 복사하세요.",
+      "liAtLabel": "li_at 쿠키",
+      "liAtPlaceholder": "li_at 쿠키 값 붙여넣기",
+      "jsessionidLabel": "JSESSIONID 쿠키 (선택)",
+      "jsessionidPlaceholder": "JSESSIONID 쿠키 값 붙여넣기",
+      "save": "세션 저장",
+      "saved": "LinkedIn 세션이 저장되었습니다.",
+      "errors": {
+        "liAtRequired": "li_at 쿠키가 필요합니다.",
+        "saveFailed": "LinkedIn 세션을 저장할 수 없습니다. 값을 확인하고 다시 시도하세요.",
+        "unlinkFailed": "LinkedIn 세션 연결을 해제할 수 없습니다. 다시 시도하세요."
+      }
+    },
+    "emailAccounts": {
+      "title": "발신 이메일 계정",
+      "description": "Microsoft Outlook, Gmail 또는 사용자 지정 SMTP 계정을 설정하여 이메일을 보냅니다.",
+      "addAccount": "계정 추가",
+      "editAccount": "계정 수정",
+      "deleteAccount": "삭제",
+      "makeDefault": "기본값으로 설정",
+      "defaultBadge": "기본",
+      "senderAccountLabel": "보내는 사람",
+      "testConnection": "연결 테스트",
+      "testing": "테스트 중...",
+      "connectionSuccess": "연결에 성공했습니다!",
+      "connectionFailed": "연결 테스트 실패",
+      "noAccounts": "설정된 발신 계정이 없습니다.",
+      "provider": "공급자",
+      "emailAddress": "이메일 주소",
+      "displayName": "표시 이름",
+      "password": "비밀번호 / 앱 비밀번호",
+      "passwordPlaceholder": "비밀번호 입력",
+      "passwordSet": "(변경 없음)",
+      "smtpHost": "SMTP 호스트",
+      "smtpPort": "포트",
+      "saveAccount": "계정 저장",
+      "cancel": "취소",
+      "outlookHint": "STARTTLS가 포함된 Outlook SMTP (smtp-mail.outlook.com:587)를 사용합니다."
     }
+  },
+  "emailSignature": {
+    "label": "이메일 서명 (HTML)",
+    "placeholder": "<p><strong>이름</strong><br>직책<br><a href=\"https://yoursite.com\">웹사이트</a></p>",
+    "hint": "선택 사항. 전송 시 나가는 이메일의 HTML 부분에 추가됩니다. 텍스트 전용 클라이언트에는 단순화된 버전이 전달됩니다. 비워 두면 자동 연락처 줄을 사용합니다.",
+    "preview": "미리보기",
+    "tooLong": "서명이 너무 깁니다(최대 {count}자). HTML 탭에서 줄여 주세요.",
+    "modes": {
+      "visual": "시각",
+      "html": "HTML"
+    },
+    "form": {
+      "name": "이름",
+      "title": "직책",
+      "company": "회사",
+      "phone": "전화",
+      "email": "이메일",
+      "website": "웹사이트",
+      "linkedin": "LinkedIn",
+      "color": "강조 색상",
+      "layout": {
+        "label": "레이아웃",
+        "stacked": "세로",
+        "inline": "한 줄",
+        "table": "2열"
+      },
+      "generate": "생성",
+      "fromProfile": "프로필에서 채우기",
+      "details": "연락처 정보",
+      "seedHint": "신원 정보는 커리어 프로필에서 채워집니다. 레이아웃과 색상만 변경하세요.",
+      "regenerateHint": "입력하면 미리보기가 업데이트됩니다. 세부 편집은 HTML 탭으로 전환하세요.",
+      "styles": "텍스트 스타일",
+      "bold": "굵게",
+      "italic": "기울임꼴",
+      "underline": "밑줄",
+      "divider": "구분선",
+      "usePhoto": "프로필 사진",
+      "noPhoto": "로고로 사용하려면 프로필 사진을 업로드하세요.",
+      "tagline": "태그라인",
+      "sections": {
+        "layout": "레이아웃",
+        "style": "스타일",
+        "position": "위치 및 간격"
+      },
+      "photoPosition": {
+        "label": "사진 위치",
+        "top": "위",
+        "left": "왼쪽",
+        "right": "오른쪽"
+      },
+      "align": {
+        "label": "정렬",
+        "left": "왼쪽",
+        "center": "가운데",
+        "right": "오른쪽"
+      },
+      "nameSize": "이름 크기",
+      "photoSize": "사진 크기",
+      "spacing": {
+        "label": "간격",
+        "compact": "조밀하게",
+        "normal": "보통",
+        "relaxed": "넓게"
+      },
+      "padding": "바깥 여백"
+    },
+    "edit": "서명 편집",
+    "title": "이메일 서명"
   },
   "resumeViewer": {
     "resumeNotFound": "이력서를 찾을 수 없습니다",
@@ -1194,6 +1373,7 @@
     "deleteFailedTitle": "삭제 실패",
     "errors": {
       "processingFailed": "이력서를 읽을 수 없습니다. 처리를 다시 시도하거나 삭제 후 다른 파일을 업로드하세요.",
+      "noProvider": "AI 제공자가 연결되지 않아 이 이력서를 분석할 수 없습니다. 설정에서 연결한 후 다시 시도하세요.",
       "stillProcessing": "이력서를 아직 처리 중입니다. 잠시 기다린 후 페이지를 새로고침하세요.",
       "notProcessedYet": "이력서가 아직 처리되지 않았습니다. 맞춤화 기능을 사용해 구조화된 이력서를 생성하세요.",
       "noDataAvailable": "이용 가능한 이력서 데이터가 없습니다.",
@@ -1420,14 +1600,14 @@
       "noJobDescription": "등록된 채용 공고가 없습니다.",
       "notes": "메모",
       "notesPlaceholder": "이 지원에 대한 메모를 추가하세요…",
-      "saveNotes": "메모 저장",
-      "resumeUnavailable": "지원에 사용한 이력서를 더 이상 사용할 수 없습니다.",
-      "loadFailed": "이 지원 정보를 불러올 수 없습니다.",
-      "editResume": "이력서 편집",
       "rejectionReason": "Rejection reason (for AI career insights)",
       "rejectionReasonPlaceholder": "e.g. No direct experience with the required stack",
       "interviewRounds": "Interview rounds",
-      "interviewRoundsPlaceholder": "e.g. 2"
+      "interviewRoundsPlaceholder": "e.g. 2",
+      "saveNotes": "메모 저장",
+      "resumeUnavailable": "지원에 사용한 이력서를 더 이상 사용할 수 없습니다.",
+      "loadFailed": "이 지원 정보를 불러올 수 없습니다.",
+      "editResume": "이력서 편집"
     },
     "bulk": {
       "selected": "{count}개 선택됨",
@@ -1484,6 +1664,8 @@
       "editHint": "Click to edit",
       "viewDetails": "View details",
       "address": "주소",
+      "city": "도시",
+      "country": "국가",
       "email": "이 기업에 이메일 보내기"
     },
     "size": {
@@ -1509,7 +1691,8 @@
       "interviewing": "Interviewing",
       "negotiating": "Negotiating",
       "won": "Won",
-      "lost": "Lost"
+      "lost": "Lost",
+      "trash": "Trash"
     },
     "form": {
       "addTitle": "Add Company",
@@ -1520,6 +1703,8 @@
       "email": "Email",
       "phone": "Phone",
       "address": "Address",
+      "city": "City",
+      "country": "Country",
       "website": "Website",
       "linkedin": "LinkedIn URL",
       "industry": "Industry",
@@ -1531,6 +1716,10 @@
       "none": "None",
       "validation": "Company name is required.",
       "invalidYear": "Year must be between 1600 and 2100.",
+      "companyDescription": "설명",
+      "companyDescriptionPlaceholder": "이 회사가 하는 일. 비워두면 웹사이트에서 가져옵니다.",
+      "descriptionOrWebsite": "설명 또는 웹사이트를 입력하세요 — 웹사이트에서 자동으로 가져옵니다.",
+      "autoFetchHint": "비워두면 웹사이트에서 한 번만 가져옵니다. 언제든지 수정할 수 있어요.",
       "failed": "Could not save the company.",
       "save": "Save Changes",
       "submit": "Add Company"
@@ -1553,6 +1742,9 @@
       "clearFilters": "필터 지우기",
       "size": "Size",
       "type": "Type",
+      "address": "주소",
+      "city": "도시",
+      "country": "국가",
       "groupBy": "Group by",
       "groupNone": "No grouping",
       "groupSize": "Company size",
@@ -1563,6 +1755,7 @@
       "sortDateDesc": "최신순",
       "sortDateAsc": "오래된 순",
       "status": "Status",
+      "statusNone": "상태 없음",
       "columns": "Columns",
       "import": "Import",
       "export": "Export CSV",
@@ -1656,9 +1849,8 @@
     },
     "bulkEmail": {
       "title": "대량 이메일",
-      "description": "{count}개 회사에 AI 생성 맞춤 이메일을 보냅니다. 각 이메일은 조사되고 맞춤화됩니다.",
+      "description": "{count}개 회사에 AI 생성 맞춤 이메일을 보냅니다. 각 이메일은 맞춤화됩니다.",
       "stepConfigure": "설정",
-      "stepResearch": "조사",
       "stepGenerate": "생성",
       "stepPreview": "미리보기",
       "stepSending": "발송 중",
@@ -1666,9 +1858,6 @@
       "instructionLabel": "추가 지침",
       "instructionPlaceholder": "예: 5년 경험 언급, 100단어 미만",
       "generateAll": "모두 생성",
-      "researchingAll": "회사 조사 중...",
-      "researching": "{company} 조사 중...",
-      "researchSources": "발견된 소스: {sources}",
       "generating": "맞춤 이메일 생성 중...",
       "sendAll": "모두 발송",
       "edit": "편집",
@@ -1678,8 +1867,6 @@
       "progress": "{total}개 중 {sent}개 발송 완료",
       "done": "모든 이메일을 발송했습니다!",
       "close": "닫기",
-      "research": "조사",
-      "researchSummary": "조사 요약",
       "regen": "재생성",
       "regenTarget": "재생성할 항목",
       "regenBoth": "둘 다",
@@ -1765,7 +1952,7 @@
     "form": {
       "addTitle": "Add Contact",
       "editTitle": "Edit Contact",
-      "description": "Save the details of a person in your professional network.",
+      "description": "설명",
       "name": "Full name",
       "namePlaceholder": "e.g. Jane Doe",
       "company": "Company",
@@ -1782,7 +1969,6 @@
       "save": "Save Changes",
       "submit": "Add Contact",
       "email": "Email",
-      "description": "설명",
       "descriptionPlaceholder": "이 연락처에 대한 선택적 메모…",
       "linkedinUrl": "LinkedIn URL",
       "linkedinUrlPlaceholder": "https://linkedin.com/in/…",
@@ -1915,6 +2101,14 @@
   "profile": {
     "title": "My Profile",
     "subtitle": "Your personal career memory, skill ROI and AI career advisor.",
+    "avatar": {
+      "upload": "Upload avatar",
+      "alt": "Profile avatar",
+      "hint": "JPG, PNG or WebP. Max 5 MB.",
+      "remove": "Remove",
+      "tooLarge": "Image must be under 5 MB.",
+      "invalidType": "Please select an image file."
+    },
     "header": {
       "sourceFrom": "이력서에서 가져옴"
     },
@@ -1958,6 +2152,7 @@
       "noDescription": "설명 없음",
       "showReadme": "README 보기",
       "hideReadme": "README 숨기기",
+      "readme": "README",
       "connectTitle": "GitHub 연결"
     },
     "tabs": {
@@ -2023,7 +2218,9 @@
     },
     "import": {
       "previewTitle": "가져온 프로필 미리보기",
-      "confirm": "가져오기 확인"
+      "confirm": "가져오기 확인",
+      "llmNotConfigured": "이 작업을 계속할 수 없습니다. 먼저 LLM 제공자를 설정해 주세요.",
+      "goToSettings": "설정 → AI로 이동"
     },
     "skills": {
       "title": "Skills",
@@ -2031,7 +2228,7 @@
       "searchPlaceholder": "스킬 검색",
       "noResults": "검색과 일치하는 스킬이 없습니다.",
       "alreadyExists": "이 스킬은 이미 프로필에 있습니다.",
-      "duplicateWarning": "\u201c{name}\u201d이(가) 프로필에 이미 있습니다. 아래 목록에서 편집할 수 있습니다.",
+      "duplicateWarning": "“{name}”이(가) 프로필에 이미 있습니다. 아래 목록에서 편집할 수 있습니다.",
       "add": "Add skill",
       "edit": "Edit skill",
       "delete": "Delete skill",
@@ -2082,6 +2279,12 @@
       "description": "Which skills are worth learning next? The ROI engine scores skills against your saved job descriptions using demand, salary impact, learning effort and what you already know.",
       "refresh": "Refresh",
       "getAdvice": "Ask AI what to learn",
+      "suggestProjects": "Suggest Projects",
+      "projectIdeas": "Project Ideas",
+      "projectIdeasDescription": "AI-generated project ideas to strengthen your portfolio, based on your skills and career goals.",
+      "projectIdeasLoading": "Generating project ideas…",
+      "projectIdeasContextLabel": "What kind of projects interest you?",
+      "projectIdeasContextPlaceholder": "e.g. AI tools, open-source, full-stack apps, mobile games…",
       "skill": "Skill",
       "jobsUnlocked": "Jobs unlocked",
       "salaryImpact": "Salary impact",
@@ -2117,7 +2320,9 @@
       "difficulty": "난이도",
       "difficultyEasy": "쉬움",
       "difficultyMedium": "보통",
-      "difficultyHard": "어려움"
+      "difficultyHard": "어려움",
+      "saveAsFuture": "Save as Future Project",
+      "saved": "Saved"
     },
     "market": {
       "title": "시장 포지션",
@@ -2160,6 +2365,12 @@
         "q2": "Which skill should I learn next?",
         "q3": "How can I improve my interview-to-accepted rate?",
         "q4": "What salary should I target?"
+      },
+      "confirm": {
+        "pendingAction": "Tool Execution Confirmation Required",
+        "execute": "Confirm & Execute",
+        "cancel": "Cancel",
+        "arguments": "Show Arguments"
       }
     },
     "education": {
@@ -2214,7 +2425,23 @@
       "search": "프로젝트 검색…",
       "noResults": "검색과 일치하는 프로젝트가 없습니다.",
       "repoSearch": "저장소 검색…",
-      "noRepoResults": "검색과 일치하는 저장소가 없습니다."
+      "noRepoResults": "검색과 일치하는 저장소가 없습니다.",
+      "status": {
+        "label": "Status",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "statusFilter": {
+        "all": "All",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "attachments": "Attachments",
+      "uploadAttachment": "Upload file",
+      "selected": "{count} selected",
+      "bulkDelete": "Delete {count}"
     },
     "achievements": {
       "title": "성과",
@@ -2338,6 +2565,11 @@
       "agent": "에이전트",
       "search": "검색"
     },
+    "skill": {
+      "coach": "커리어 코치",
+      "recruiter": "채용 담당자",
+      "resumeAnalyst": "이력서 분석가"
+    },
     "confirm": {
       "pendingAction": "대기 중인 작업",
       "execute": "실행",
@@ -2358,11 +2590,186 @@
       "info": "정보",
       "audit": "감사",
       "stats": "통계"
+    }
+  },
+  "onboarding": {
+    "stepOf": "{current} / {total} 단계",
+    "skip": "설정 건너뛰기",
+    "welcome": {
+      "kicker": "시작하기",
+      "title": "Taylor에 오신 것을 환영합니다",
+      "description": "CV 또는 LinkedIn 프로필을 가져와 마스터 이력서를 만들고 프로필을 한 번에 완성하세요. 직접 입력할 수도 있습니다.",
+      "saveContinue": "저장 후 계속",
+      "skipStep": "이 단계 건너뛰기",
+      "cv": {
+        "kicker": "CV 파일",
+        "title": "CV 가져오기",
+        "description": "PDF, DOC, DOCX 이력서를 업로드하면 Taylor가 분석하여 프로필과 마스터 이력서를 완성합니다.",
+        "action": "CV 업로드"
+      },
+      "linkedin": {
+        "kicker": "LinkedIn",
+        "title": "LinkedIn에서 가져오기",
+        "description": "LinkedIn 프로필을 열고 → 더보기(…) → PDF로 저장 후 내보낸 PDF를 여기에 업로드하세요.",
+        "action": "LinkedIn PDF 업로드"
+      },
+      "llmNotice": "먼저 파일을 업로드하세요. 다음 단계에서 AI 제공자를 연결하면, 연결되는 즉시 CV 분석이 자동으로 시작됩니다.",
+      "manualLink": "또는 프로필을 직접 입력",
+      "importedBanner": "CV 가져옴 — 프로필이 완성되었습니다. 아래 내용을 검토하세요."
     },
-    "skill": {
-      "coach": "커리어 코치",
-      "recruiter": "채용 담당자",
-      "resumeAnalyst": "이력서 분석가"
+    "llm": {
+      "kicker": "AI 제공업체",
+      "title": "LLM 제공업체 연결",
+      "description": "Taylor는 이 모델로 이력서 작성과 질문 답변에 사용합니다. 키는 이 기기에만 암호화되어 저장됩니다.",
+      "test": "연결 테스트",
+      "testOk": "연결됨",
+      "testFailed": "연결 실패",
+      "saveContinue": "저장 후 계속",
+      "keyRequired": "이 제공업체에는 API 키가 필요합니다.",
+      "baseUrlRequired": "{provider}에는 기본 URL이 필요합니다.",
+      "saveFailed": "제공업체 설정을 저장할 수 없습니다.",
+      "parseRetryFailed": "제공자는 저장되었지만 CV 분석에 실패했습니다. API 키를 확인하고 연결을 테스트한 후 다시 저장하세요.",
+      "parsePendingNotice": "CV가 저장되었습니다. 제공자를 연결하는 즉시 분석됩니다."
+    },
+    "resume": {
+      "kicker": "마스터 이력서",
+      "title": "첫 마스터 이력서 만들기",
+      "description": "Taylor가 작성하는 모든 내용은 마스터 이력서를 기반으로 합니다. 프로필과 기술 스택은 자동으로 채워집니다.",
+      "seedHint": "업로드한 이력서의 항목은 이전 단계에서 입력한 내용을 대체합니다.",
+      "already": "마스터 이력서 준비 완료 — 프로필과 기술 스택이 채워졌습니다.",
+      "uploaded": "이력서 업로드 완료 — 프로필과 기술 스택이 채워졌습니다.",
+      "continue": "계속"
+    },
+    "integrations": {
+      "kicker": "선택 연결",
+      "title": "Gmail과 GitHub 연결",
+      "description": "둘 다 선택 사항입니다 — 지금 연결하거나 건너뛰고 설정을 마칠 수 있습니다.",
+      "gmailTitle": "Gmail",
+      "gmailDescription": "아웃리치 메일을 보내고 답장을 확인합니다. Gmail 앱 비밀번호를 사용합니다.",
+      "gmailSave": "Gmail 저장",
+      "gmailSaved": "저장됨",
+      "gmailEmailRequired": "Gmail 주소를 입력하세요.",
+      "githubTitle": "GitHub",
+      "githubDescription": "저장소를 프로필 → 프로젝트로 가져옵니다.",
+      "githubConnected": "연결됨",
+      "githubImported": "저장소를 가져왔습니다.",
+      "finish": "설정 완료"
+    },
+    "done": {
+      "kicker": "모두 준비됨",
+      "title": "설정 완료",
+      "description": "이력서 작성을 시작할 수 있습니다. 설정에서 언제든 변경하세요.",
+      "profile": "자기소개",
+      "llm": "AI 제공업체",
+      "resume": "마스터 이력서",
+      "gmail": "Gmail",
+      "github": "GitHub",
+      "configured": "설정됨",
+      "skipped": "건너뜀",
+      "goDashboard": "대시보드로 이동"
+    },
+    "settings": {
+      "runAgain": "다시 설정 실행",
+      "runAgainHint": "안내 설정(제공업체, 마스터 이력서, 연결)을 다시 실행합니다."
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "로그인",
+      "subtitle": "다시 오신 것을 환영합니다 — 로그인 후 계속하세요.",
+      "lastUsed": "마지막 사용",
+      "identifier": "이메일 또는 사용자 이름",
+      "identifierPlaceholder": "you@example.com",
+      "password": "비밀번호",
+      "submit": "로그인",
+      "noAccount": "계정이 없으신가요?",
+      "createAccount": "만들기",
+      "or": "또는",
+      "continueWithGoogle": "Google로 계속",
+      "invalidCredentials": "자격 증명이 올바르지 않습니다",
+      "togglePasswordVisibility": "비밀번호 표시 전환",
+      "googleNotConfigured": "이 서버에는 아직 Google 로그인이 설정되어 있지 않습니다.",
+      "needsVerification": "로그인하기 전에 이메일 주소를 확인하세요.",
+      "continueWithGithub": "GitHub으로 계속",
+      "continueWithLinkedin": "LinkedIn으로 계속",
+      "githubNotConfigured": "이 서버에는 아직 GitHub 로그인이 설정되지 않았습니다.",
+      "linkedinNotConfigured": "이 서버에는 아직 LinkedIn 로그인이 설정되지 않았습니다."
+    },
+    "register": {
+      "title": "계정 만들기",
+      "subtitle": "Taylor로 지원 현황을 관리하고 맞춤화하세요.",
+      "email": "이메일",
+      "username": "사용자 이름",
+      "usernameHint": "3–32자: 소문자, 숫자, 밑줄",
+      "password": "비밀번호",
+      "passwordHint": "12자 이상",
+      "confirmPassword": "비밀번호 확인",
+      "submit": "계정 만들기",
+      "haveAccount": "이미 계정이 있으신가요?",
+      "signIn": "로그인",
+      "conflict": "이미 해당 이메일 또는 사용자 이름의 계정이 있습니다",
+      "passwordMismatch": "비밀번호가 일치하지 않습니다",
+      "verificationTitle": "이메일을 확인하세요",
+      "verificationBody": "{email}의 확인 링크를 보냄히다. 링크를 열어 계정을 활성화하세요.",
+      "backToLogin": "로그인으로 돌아가기"
+    },
+    "resend": {
+      "button": "이메일 다시 보내기",
+      "sent": "다음 주소가 미확인인 경우 새 이메일이 보내지 않아 있습니다."
+    },
+    "verifyEmail": {
+      "title": "이메일 확인",
+      "verifying": "이메일 주소를 확인하는 중…",
+      "successTitle": "이메일 확인 완료",
+      "successBody": "계정이 활성화되었습니다 — 로그인할 수 있습니다.",
+      "signIn": "로그인",
+      "invalid": "이 확인 링크는 무햨하거나 만료되었습니다.",
+      "missing": "이 확인 링크가 불러운다요.",
+      "failed": "확인에 실패했습니다 — 다시 시독해 주세요."
+    },
+    "twoFa": {
+      "title": "2단계 인증",
+      "subtitle": "인증 앱의 6자리 코드 또는 복구 코드를 입력하세요.",
+      "code": "코드",
+      "codePlaceholder": "123456",
+      "submit": "확인",
+      "invalidCode": "인증 코드가 올바르지 않습니다",
+      "backToLogin": "로그인으로 돌아가기"
+    },
+    "errors": {
+      "rateLimited": "시도가 너무 많습니다 — 잠시 후 다시 시도하세요.",
+      "generic": "문제가 발생했습니다. 다시 시도하세요.",
+      "network": "서버에 연결할 수 없습니다.",
+      "invalidCredentials": "자격 증명이 올바르지 않습니다"
+    },
+    "session": {
+      "signOut": "로그아웃"
+    },
+    "brand": {
+      "headline": "초안부터 회신까지, 모든 지원을 기록.",
+      "body": "마스터 이력서를 올리고 직무별로 맞춤화하며 기업·연락처·면접을 한곳에서 관리하세요.",
+      "note": "로컬 실행 — 데이터는 이 기기에 남습니다."
+    },
+    "google": {
+      "invalid_state": "Google 로그인을 확인할 수 없습니다. 다시 시도하세요.",
+      "exchange_failed": "Google 로그인에 실패했습니다. 다시 시도하세요.",
+      "no_email": "해당 Google 계정에 이메일 주소가 없습니다.",
+      "link_required": "이 Google 이메일과 일치하는 계정이 없습니다. 먼저 비밀번호로 로그인하세요.",
+      "provision_failed": "Google 계정을 만들 수 없습니다. 다시 시도하세요."
+    },
+    "github": {
+      "invalid_state": "GitHub 로그인을 확인할 수 없습니다. 다시 시도해 주세요.",
+      "exchange_failed": "GitHub 로그인에 실패했습니다. 다시 시도해 주세요.",
+      "no_email": "해당 GitHub 계정에 이메일 주소가 없습니다.",
+      "link_required": "이 GitHub 이메일과 일치하는 계정이 없습니다. 먼저 비밀번호로 로그인하세요.",
+      "provision_failed": "GitHub 프로필로 계정을 생성하지 못했습니다. 다시 시도해 주세요."
+    },
+    "linkedin": {
+      "invalid_state": "LinkedIn 로그인을 확인할 수 없습니다. 다시 시도해 주세요.",
+      "exchange_failed": "LinkedIn 로그인에 실패했습니다. 다시 시도해 주세요.",
+      "no_email": "해당 LinkedIn 계정에 이메일 주소가 없습니다.",
+      "link_required": "이 LinkedIn 이메일과 일치하는 계정이 없습니다. 먼저 비밀번호로 로그인하세요.",
+      "provision_failed": "LinkedIn 프로필로 계정을 생성하지 못했습니다. 다시 시도해 주세요."
     }
   }
 }

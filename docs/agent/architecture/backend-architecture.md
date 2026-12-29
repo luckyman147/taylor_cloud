@@ -14,7 +14,8 @@ apps/backend/app/
 ├── db_engine.py         # SQLite engine/session factories (async + sync) + PRAGMAs
 ├── llm.py               # LiteLLM multi-provider
 ├── pdf.py               # Playwright PDF rendering
-├── routers/             # API endpoints (health, config, resumes, jobs, applications, enrichment)
+├── routers/             # API endpoints (health, config, resumes, jobs, applications, enrichment, github)
+├── auth/                # Auth namespace pkg: deps (require_user), router, tokens (JWT), sessions, google_oauth, verification, totp, backfill
 ├── services/            # parser.py, improver.py, cover_letter.py
 ├── schemas/             # Pydantic models (models.py, applications.py)
 ├── scripts/             # migrate_tinydb_to_sqlite.py (one-time importer)
@@ -28,6 +29,22 @@ apps/backend/app/
 |--------|----------|-------------|
 | GET | `/api/v1/health` | Liveness probe (no LLM call) |
 | GET | `/api/v1/status` | Full system status (LLM probe + DB stats, each isolated → 200 with degraded state on partial failure) |
+
+### Auth
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/auth/register` | Create account; when SMTP is configured → `requires_verification: true`, no cookies until verified |
+| POST | `/api/v1/auth/login` | `{identifier, password, code?}` → cookies; 403 `requires_verification` if unverified + SMTP on |
+| POST | `/api/v1/auth/verify-email` / `/resend-verification` | Emailed-token confirm (24 h TTL) / uniform resend |
+| POST | `/api/v1/auth/refresh` `/rotate` `/logout` | Cookie lifecycle (rotating refresh family, reuse ⇒ revoke) |
+| GET | `/api/v1/auth/me` | Current user (401 anonymous) |
+| POST | `/api/v1/auth/password` | Change password (revokes sibling sessions) |
+| GET/DELETE | `/api/v1/auth/sessions` | List / revoke sessions |
+| POST | `/api/v1/auth/2fa/*` | TOTP enroll, activate, verify, disable + recovery codes |
+| GET | `/api/v1/auth/google/start\|callback` | Google OIDC login (one-time `auth_state`) |
+| GET/POST | `/api/v1/github/auth-url\|callback\|disconnect\|repos` | GitHub App per-user token (`users.github_token_enc`) |
+
+Guard: `require_user` on every router; public = `/auth/*` + `GET /health`; `_OriginCheck` middleware enforces same-origin `Origin` on non-GET when auth is on.
 
 ### Configuration
 | Method | Endpoint | Description |
@@ -170,13 +187,11 @@ LLM_PROVIDER=openai|anthropic|gemini|deepseek|openrouter|ollama
 LLM_MODEL=gpt-5-nano-2025-08-07
 LLM_API_KEY=sk-...
 FRONTEND_BASE_URL=http://localhost:5173
+AUTH_ENABLED=true            # false (default) ⇒ synthetic 'local' user, no auth queries
+AUTH_JWT_SECRET=...          # >= 32 chars, required when auth on; byte-identical to frontend .env
 ```
 
-Non-secret config (provider/model/base/features) stored in `data/config.json`, takes
-precedence over env vars. **API keys are never written to `config.json`** — they live
-encrypted in the SQLite `api_keys` table (per-provider) and are injected into the config
-dict only at read time. Set them via `POST /config/api-keys`; `PUT /config/llm-api-key` no
-longer persists a key.
+Non-secret config (provider/model/base/features) lives in the caller's **`user_settings` DB block** (`config_cache.load_config()` resolves identity → row → `data/config.json` fallback for anonymous/auth-disabled; config.json is the owner seed/legacy snapshot). **API keys are never written to `config.json` or user_settings** — they live encrypted in the `api_keys` table (per-provider) and are injected into the config dict only at read time. Set them via `POST /config/api-keys`; `PUT /config/llm-api-key` no longer persists a key.
 
 ## Error Handling
 

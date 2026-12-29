@@ -25,6 +25,7 @@ import {
   deleteApiKey,
   llmProviderToKeyProvider,
   API_KEY_PROVIDER_INFO,
+  PROVIDERS,
   type LLMConfigUpdate,
   type LLMProvider,
   type LLMHealthCheck,
@@ -34,6 +35,7 @@ import {
   type ApiKeyProviderStatus,
   type ApiKeyProvider,
 } from '@/lib/api/config';
+import { resetOnboarding } from '@/lib/onboarding';
 import { API_URL } from '@/lib/api/client';
 import { getVersionString } from '@/lib/config/version';
 import { cn } from '@/lib/utils';
@@ -46,6 +48,10 @@ import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dropdown } from '@/components/ui/dropdown';
 import { EmailSettings } from '@/components/settings/email-settings';
+import { GitHubSettings } from '@/components/settings/github/github-settings';
+import { LinkedInSettings } from '@/components/settings/linkedin-settings';
+import { SecuritySettings } from '@/components/settings/security-settings';
+import { useSession } from '@/lib/auth/session';
 import {
   Save,
   Key,
@@ -64,28 +70,20 @@ import {
   Settings2,
   Globe,
   Mail,
+  Github,
+  Linkedin,
   Trash2,
   AlertTriangle,
+  Rocket,
+  ShieldCheck,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/context/language-context';
 import { useTranslations } from '@/lib/i18n';
 import type { SupportedLanguage } from '@/lib/api/config';
 import type { Locale } from '@/i18n/config';
+import { lsRemove } from '@/lib/storage';
 
 type Status = 'idle' | 'loading' | 'saving' | 'saved' | 'error' | 'testing';
-
-const PROVIDERS: LLMProvider[] = [
-  'openai',
-  'openai_compatible',
-  'azure_foundry',
-  'anthropic',
-  'openrouter',
-  'gemini',
-  'deepseek',
-  'groq',
-  'huggingface',
-  'ollama',
-];
 
 const SEGMENTED_BUTTON_BASE =
   'rounded-full border px-3 py-2 text-xs font-semibold uppercase transition-all duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50';
@@ -187,13 +185,27 @@ export default function SettingsPage() {
 
   // Active settings section (sidebar navigation)
   const [activeSection, setActiveSection] = useState<
-    'system' | 'ai' | 'content' | 'language' | 'email' | 'danger'
+    | 'system'
+    | 'ai'
+    | 'content'
+    | 'language'
+    | 'email'
+    | 'github'
+    | 'linkedin'
+    | 'security'
+    | 'danger'
   >('system');
+
+  // Signed-in session (gates the Security section; auth plan §4.3).
+  const session = useSession();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const section = params.get('section');
     if (section === 'email') setActiveSection('email');
+    if (section === 'github') setActiveSection('github');
+    if (section === 'linkedin') setActiveSection('linkedin');
+    if (section === 'security') setActiveSection('security');
   }, []);
 
   // Language settings
@@ -215,6 +227,11 @@ export default function SettingsPage() {
     { id: 'content', label: t('settings.contentGeneration.title'), icon: Settings2 },
     { id: 'language', label: t('settings.uiLanguage'), icon: Globe },
     { id: 'email', label: t('settings.email.title'), icon: Mail },
+    { id: 'github', label: t('settings.github.title'), icon: Github },
+    { id: 'linkedin', label: t('settings.linkedin.title'), icon: Linkedin },
+    ...(session?.auth_enabled && session.user
+      ? [{ id: 'security' as const, label: t('settings.security.title'), icon: ShieldCheck }]
+      : []),
     { id: 'danger', label: t('settings.dangerZone'), icon: AlertTriangle },
   ] as const;
   const providerInfo = PROVIDER_INFO[provider] ?? PROVIDER_INFO['openai'];
@@ -662,11 +679,13 @@ export default function SettingsPage() {
       await resetDatabase();
 
       // Clear all related localStorage keys
-      localStorage.removeItem('master_resume_id');
-      localStorage.removeItem('resume_builder_draft');
-      localStorage.removeItem('resume_builder_settings');
-      localStorage.removeItem('resume_matcher_content_language');
-      localStorage.removeItem('resume_matcher_ui_language');
+      lsRemove('master_resume_id');
+      lsRemove('resume_builder_draft');
+      lsRemove('resume_builder_settings');
+      lsRemove('resume_matcher_content_language');
+      lsRemove('resume_matcher_ui_language');
+      // Fresh DB ⇒ the first-run wizard should offer itself again.
+      resetOnboarding();
 
       // Refresh status to show empty counts
       await refreshStatus();
@@ -939,6 +958,30 @@ export default function SettingsPage() {
                       </div>
                     </div>
                   )}
+
+                  {/* First-run wizard replay */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6e3dc] bg-white p-4 shadow-sw-xs">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold uppercase tracking-wider text-ink">
+                        {t('onboarding.settings.runAgain')}
+                      </p>
+                      <p className="mt-0.5 text-xs text-steel-grey">
+                        {t('onboarding.settings.runAgainHint')}
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0 gap-1 rounded-full text-xs"
+                      onClick={() => {
+                        resetOnboarding();
+                        router.push('/onboarding');
+                      }}
+                    >
+                      <Rocket className="h-3.5 w-3.5" />
+                      {t('onboarding.settings.runAgain')}
+                    </Button>
+                  </div>
                 </section>
               )}
 
@@ -1563,6 +1606,13 @@ export default function SettingsPage() {
 
               {/* Email Settings */}
               {activeSection === 'email' && <EmailSettings />}
+
+              {/* GitHub Settings */}
+              {activeSection === 'github' && <GitHubSettings />}
+
+              {activeSection === 'linkedin' && <LinkedInSettings />}
+
+              {activeSection === 'security' && <SecuritySettings />}
 
               {/* Danger Zone */}
               {activeSection === 'danger' && (

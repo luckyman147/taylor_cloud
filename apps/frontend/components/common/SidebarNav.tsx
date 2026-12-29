@@ -11,6 +11,7 @@ import {
   Plus,
   GraduationCap,
   BarChart3,
+  LogOut,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Image from 'next/image';
@@ -18,6 +19,8 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useTranslations } from '@/lib/i18n';
 import { useRouter } from 'next/navigation';
+import { apiFetch } from '@/lib/api/client';
+import { resetSessionCache, useSession } from '@/lib/auth/session';
 import {
   DndContext,
   closestCenter,
@@ -33,6 +36,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { lsGet, lsSet } from '@/lib/storage';
 
 interface SidebarNavProps {
   currentPage?:
@@ -67,7 +71,12 @@ const DEFAULT_NAV_LINKS: NavItem[] = [
   { key: 'companies', label: 'companies', icon: Building2, route: '/companies' },
   { key: 'contacts', label: 'contacts', icon: Users, route: '/contacts' },
   { key: 'profile', label: 'profile', icon: UserRound, route: '/profile' },
-  { key: 'interview-practice', label: 'interviewPractice', icon: GraduationCap, route: '/interview-practice' },
+  {
+    key: 'interview-practice',
+    label: 'interviewPractice',
+    icon: GraduationCap,
+    route: '/interview-practice',
+  },
   { key: 'chat', label: 'chat', icon: Sparkles, route: '/chat' },
   { key: 'eval-dashboard', label: 'evalDashboard', icon: BarChart3, route: '/eval-dashboard' },
   { key: 'settings', label: 'settings', icon: Settings, route: '/settings' },
@@ -78,7 +87,7 @@ const NAV_ORDER_KEY = 'sidebar_nav_order';
 function loadNavOrder(): string[] | null {
   if (typeof window === 'undefined') return null;
   try {
-    const stored = localStorage.getItem(NAV_ORDER_KEY);
+    const stored = lsGet(NAV_ORDER_KEY);
     if (stored) {
       const parsed = JSON.parse(stored);
       if (Array.isArray(parsed)) return parsed;
@@ -89,7 +98,7 @@ function loadNavOrder(): string[] | null {
 
 function saveNavOrder(order: string[]) {
   try {
-    localStorage.setItem(NAV_ORDER_KEY, JSON.stringify(order));
+    lsSet(NAV_ORDER_KEY, JSON.stringify(order));
   } catch {}
 }
 
@@ -123,14 +132,9 @@ function SortableNavButton({
   router: ReturnType<typeof useRouter>;
 }) {
   const { t } = useTranslations();
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: item.key });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.key,
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -176,6 +180,18 @@ function SortableNavButton({
 const SidebarNav: React.FC<SidebarNavProps> = ({ currentPage, onNavigate }) => {
   const { t } = useTranslations();
   const router = useRouter();
+  const session = useSession();
+
+  const handleLogout = async () => {
+    try {
+      await apiFetch('/auth/logout', { method: 'POST' });
+    } catch {
+      // Still clear the local session — the cookie may already be gone.
+    } finally {
+      resetSessionCache();
+      window.location.assign('/login');
+    }
+  };
 
   const [navLinks, setNavLinks] = React.useState<NavItem[]>(() =>
     getOrderedNavLinks(DEFAULT_NAV_LINKS)
@@ -213,7 +229,14 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ currentPage, onNavigate }) => {
     <aside className="fixed left-0 top-0 bottom-0 w-16 bg-white border-r border-border min-h-screen p-4 flex flex-col items-center space-y-6">
       {/* Logo */}
       <Link href="/" className="flex flex-col items-center mb-4" aria-label="Taylor">
-        <Image src="/logo.png" alt="Taylor" width={40} height={40} unoptimized className="h-10 w-10" />
+        <Image
+          src="/logo.png"
+          alt="Taylor"
+          width={40}
+          height={40}
+          unoptimized
+          className="h-10 w-10"
+        />
       </Link>
 
       {/* Create Resume — primary action */}
@@ -255,6 +278,25 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ currentPage, onNavigate }) => {
           </div>
         </SortableContext>
       </DndContext>
+
+      {/* Sign out — only when sessions actually exist (auth enabled) */}
+      {session?.auth_enabled && session.user && (
+        <div className="group relative w-full flex flex-col items-center mt-auto pt-4">
+          <button
+            onClick={handleLogout}
+            className="w-full rounded-full border border-[#e6e3dc] bg-white p-2 flex flex-col items-center gap-1.5 hover:bg-paper-tint transition-colors"
+            aria-label={t('auth.session.signOut')}
+          >
+            <LogOut className="h-5 w-5" />
+          </button>
+          <span
+            className="pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#e6e3dc] bg-white px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink opacity-0 shadow-sw-md transition-opacity group-hover:opacity-100"
+            role="tooltip"
+          >
+            {t('auth.session.signOut')}
+          </span>
+        </div>
+      )}
     </aside>
   );
 };

@@ -33,6 +33,7 @@ import { AIConnectionCard } from '@/components/tailor/ai-connection-card';
 import { fetchShouldApply, type ShouldApplyResponse } from '@/lib/api/job-intel';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import SidebarNav from '@/components/common/SidebarNav';
+import { lsGet, lsRemove, lsSet } from '@/lib/storage';
 
 export default function TailorPage() {
   const { t } = useTranslations();
@@ -108,7 +109,9 @@ export default function TailorPage() {
       .catch(() => {
         // Silently ignore — modal still works without it
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [showDiffModal, selectedJobId]);
 
   const router = useRouter();
@@ -140,12 +143,12 @@ export default function TailorPage() {
           return;
         }
 
-        const storedId = localStorage.getItem('master_resume_id');
+        const storedId = lsGet('master_resume_id');
         const selectedId = masters.some((m) => m.resume_id === storedId)
           ? storedId
           : (masters[0].resume_id ?? null);
         if (selectedId) {
-          localStorage.setItem('master_resume_id', selectedId);
+          lsSet('master_resume_id', selectedId);
           setMasterResumeId(selectedId);
         }
       } catch (err) {
@@ -159,17 +162,17 @@ export default function TailorPage() {
     loadMasters();
 
     // Auto-load job description from job scraper
-    const pendingJD = localStorage.getItem('pending_job_description');
+    const pendingJD = lsGet('pending_job_description');
     if (pendingJD) {
       setJobDescription(pendingJD);
-      localStorage.removeItem('pending_job_description');
+      lsRemove('pending_job_description');
     }
 
     // Read scraped job ID for marking as applied after tailoring
-    const scrapedJobId = localStorage.getItem('pending_scraped_job_id');
+    const scrapedJobId = lsGet('pending_scraped_job_id');
     if (scrapedJobId) {
       setPendingScrapedJobId(scrapedJobId);
-      localStorage.removeItem('pending_scraped_job_id');
+      lsRemove('pending_scraped_job_id');
     }
 
     return () => {
@@ -574,7 +577,7 @@ export default function TailorPage() {
                   value={masterResumeId ?? ''}
                   onChange={(value) => {
                     setMasterResumeId(value);
-                    localStorage.setItem('master_resume_id', value);
+                    lsSet('master_resume_id', value);
                   }}
                   label={t('tailor.selectResume')}
                   description={t('tailor.resumePromptDescription')}

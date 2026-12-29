@@ -66,6 +66,7 @@ import { useResumeAutosave } from '@/hooks/use-resume-autosave';
 import { useLanguage } from '@/lib/context/language-context';
 import { buildResumeFilename, downloadBlobAsFile, openUrlInNewTab } from '@/lib/utils/download';
 import type { RegenerateItemInput } from '@/lib/api/enrichment';
+import { lsGet, lsRemove, lsSet } from '@/lib/storage';
 
 type TabId = 'resume' | 'cover-letter' | 'outreach' | 'interview-prep' | 'jd-match';
 type JobContextStatus = 'idle' | 'loading' | 'available' | 'missing';
@@ -166,7 +167,7 @@ const ResumeBuilderContent = () => {
     if (resumeId || hasUnsavedChanges || improvedPreview) {
       return;
     }
-    const savedDraft = localStorage.getItem(STORAGE_KEY);
+    const savedDraft = lsGet(STORAGE_KEY);
     if (savedDraft) {
       return;
     }
@@ -328,7 +329,7 @@ const ResumeBuilderContent = () => {
   // would read localStorage during hydration and mismatch the SSR'd defaults).
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+      const saved = lsGet(SETTINGS_STORAGE_KEY);
       if (saved) {
         setTemplateSettings(normalizeTemplateSettings(JSON.parse(saved)));
       }
@@ -339,7 +340,7 @@ const ResumeBuilderContent = () => {
 
   // Save template settings to localStorage when they change
   useEffect(() => {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(templateSettings));
+    lsSet(SETTINGS_STORAGE_KEY, JSON.stringify(templateSettings));
   }, [templateSettings]);
 
   // Debounced per-resume persistence of template/design settings so each
@@ -474,13 +475,13 @@ const ResumeBuilderContent = () => {
         setInterviewPrep(improvedInterviewPrep);
         setInterviewPrepError(null);
         // Persist to localStorage as backup
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(previewData));
+        lsSet(STORAGE_KEY, JSON.stringify(previewData));
         setLoadingState('loaded');
         return;
       }
 
       // Priority 3: Restore from localStorage (browser refresh recovery)
-      const savedDraft = localStorage.getItem(STORAGE_KEY);
+      const savedDraft = lsGet(STORAGE_KEY);
       if (savedDraft) {
         try {
           const parsed = normalizeEntryIds(JSON.parse(savedDraft) as ResumeData);
@@ -490,7 +491,7 @@ const ResumeBuilderContent = () => {
           setLoadingState('loaded');
           return;
         } catch {
-          localStorage.removeItem(STORAGE_KEY);
+          lsRemove(STORAGE_KEY);
         }
       }
 
@@ -548,7 +549,7 @@ const ResumeBuilderContent = () => {
     setResumeData(newData);
     setHasUnsavedChanges(true);
     // Auto-save draft to localStorage
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newData));
+    lsSet(STORAGE_KEY, JSON.stringify(newData));
   }, []);
 
   const handleStartEditTitle = useCallback(() => {
@@ -594,7 +595,7 @@ const ResumeBuilderContent = () => {
     setResumeData(nextData);
     setLastSavedData(nextData);
     setHasUnsavedChanges(false);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextData));
+    lsSet(STORAGE_KEY, JSON.stringify(nextData));
   }, []);
 
   const {
@@ -652,7 +653,7 @@ const ResumeBuilderContent = () => {
     cancelPendingAutosave();
     setResumeData(lastSavedData);
     setHasUnsavedChanges(false);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(lastSavedData));
+    lsSet(STORAGE_KEY, JSON.stringify(lastSavedData));
   };
 
   const getCompanyFromTitle = (title: string | null | undefined): string | null => {
@@ -914,13 +915,12 @@ const ResumeBuilderContent = () => {
                 <ArrowLeft className="w-4 h-4" />
                 {t('nav.backToDashboard')}
               </Button>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col gap-1">
                 <h1 className="text-3xl font-bold uppercase tracking-tight text-ink md:text-4xl">
                   {t('nav.builder')}
                 </h1>
                 {resumeTitle && (
                   <div className="flex items-center gap-2">
-                    <span className="text-lg font-normal text-steel-grey">—</span>
                     {isEditingTitle ? (
                       <input
                         ref={titleInputRef}
@@ -936,7 +936,7 @@ const ResumeBuilderContent = () => {
                       />
                     ) : (
                       <span
-                        className="text-lg font-normal text-ink truncate max-w-[300px] cursor-pointer group flex items-center gap-1.5"
+                        className="text-lg font-normal text-steel-grey cursor-pointer group flex items-center gap-1.5"
                         onClick={handleStartEditTitle}
                       >
                         {resumeTitle}
@@ -1407,7 +1407,14 @@ const ResumeBuilderContent = () => {
         {/* Footer */}
         <div className="no-print flex shrink-0 items-center justify-between border-t border-border bg-white px-6 py-3 text-xs font-bold uppercase tracking-wide text-primary">
           <span className="flex items-center gap-2">
-            <Image src="/logo.png" alt="Taylor" width={20} height={20} unoptimized className="h-5 w-5" />
+            <Image
+              src="/logo.png"
+              alt="Taylor"
+              width={20}
+              height={20}
+              unoptimized
+              className="h-5 w-5"
+            />
             {t('builder.footer.moduleLabel')}
           </span>
           <div className="flex items-center gap-4 text-ink-soft">

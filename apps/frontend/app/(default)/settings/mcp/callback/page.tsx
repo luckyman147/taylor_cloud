@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
 
-export default function OAuthCallbackPage() {
+function OAuthCallbackContent() {
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('Processing OAuth callback...');
@@ -102,12 +102,24 @@ export default function OAuthCallbackPage() {
           <>
             <XCircle className="mx-auto mb-4 h-12 w-12 text-red-500" />
             <p className="text-sm text-ink">{message}</p>
-            <p className="mt-2 text-xs text-ink-muted">
-              You can close this window and try again.
-            </p>
+            <p className="mt-2 text-xs text-ink-muted">You can close this window and try again.</p>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+export default function OAuthCallbackPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#faf9f7]">
+          <Loader2 className="h-12 w-12 animate-spin text-ink-muted" />
+        </div>
+      }
+    >
+      <OAuthCallbackContent />
+    </Suspense>
   );
 }

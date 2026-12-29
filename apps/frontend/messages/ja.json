@@ -31,7 +31,8 @@
     "unknown": "不明",
     "keysCleared": "APIキーが正常にクリアされました",
     "databaseReset": "データベースが正常にリセットされました",
-    "popupBlocked": "ポップアップがブロックされました。ポップアップを許可するか、次のURLを手動で開いてください: {url}"
+    "popupBlocked": "ポップアップがブロックされました。ポップアップを許可するか、次のURLを手動で開いてください: {url}",
+    "done": "完了"
   },
   "home": {
     "brandLine1": "履歴書",
@@ -123,6 +124,7 @@
     "createAndPreview": "作成＆プレビュー",
     "unsavedDraft": "未保存の下書き",
     "personalInfo": "個人情報",
+    "chooseFromProfile": "Choose from Profile",
     "summary": "概要",
     "experience": "職歴",
     "education": "学歴",
@@ -262,14 +264,14 @@
         "experience": "職務経験",
         "projects": "プロジェクト",
         "skills": "技術スキル",
+        "summary": "プロフェッショナルサマリー",
         "noItemsSelected": "少なくとも1つ選択してください",
         "noItemsAvailable": "再生成できるアイテムがありません。まず、経験、プロジェクト、スキル、または概要を追加してください。",
         "itemCount": {
           "one": "{count}件",
           "other": "{count}件"
         },
-        "continueButton": "続行",
-        "summary": "プロフェッショナルサマリー"
+        "continueButton": "続行"
       },
       "instructionDialog": {
         "title": "どこを改善したいですか？",
@@ -470,47 +472,6 @@
         "red": "赤",
         "custom": "カスタム"
       },
-      "pageSize": "ページサイズ",
-      "margins": "余白（mm）",
-      "margin": {
-        "top": "上",
-        "bottom": "下",
-        "left": "左",
-        "right": "右"
-      },
-      "spacing": "間隔",
-      "spacingSection": "セクション",
-      "spacingItems": "項目",
-      "spacingLines": "行間",
-      "paddingTop": "上パディング",
-      "paddingRight": "右パディング",
-      "paddingBottom": "下パディング",
-      "paddingLeft": "左パディング",
-      "fontSize": "フォントサイズ",
-      "baseFontSize": "本文",
-      "headerScale": "見出し",
-      "headerFontFamily": "見出し",
-      "bodyFontFamily": "本文",
-      "fontNames": {
-        "serif": "セリフ",
-        "sans": "サンセリフ",
-        "mono": "等幅",
-        "timesRoman": "Times"
-      },
-      "options": "オプション",
-      "compactMode": "コンパクトモード",
-      "contactIcons": "連絡先アイコン",
-      "effectiveOutput": "適用結果",
-      "effectiveMargins": "余白（mm）：上{top} 下{bottom} 左{left} 右{right}",
-      "effectiveSectionGap": "セクション間隔",
-      "effectiveItemGap": "項目間隔",
-      "effectiveLineHeight": "行間",
-      "effectiveBaseFont": "本文フォント",
-      "effectiveHeaderScale": "見出しスケール",
-      "effectiveHeaderFont": "見出しフォント",
-      "effectiveBodyFont": "本文フォント",
-      "compactHint": "コンパクトモードでは間隔と行間が詰まります。余白と本文フォントサイズは維持されます。",
-      "resetDefaults": "デフォルトに戻す",
       "dateFormat": "Date Format",
       "dateFormats": {
         "short": "Short name (Sep 2020)",
@@ -539,7 +500,37 @@
         "mm": "Millimeters (mm)",
         "percent": "Percent of page"
       },
+      "pageSize": "ページサイズ",
+      "margins": "余白（mm）",
+      "margin": {
+        "top": "上",
+        "bottom": "下",
+        "left": "左",
+        "right": "右"
+      },
+      "spacing": "間隔",
+      "spacingSection": "セクション",
+      "spacingItems": "項目",
+      "spacingLines": "行間",
       "typography": "Typography",
+      "paddingTop": "上パディング",
+      "paddingRight": "右パディング",
+      "paddingBottom": "下パディング",
+      "paddingLeft": "左パディング",
+      "fontSize": "フォントサイズ",
+      "baseFontSize": "本文",
+      "headerScale": "見出し",
+      "headerFontFamily": "見出し",
+      "bodyFontFamily": "本文",
+      "fontNames": {
+        "serif": "セリフ",
+        "sans": "サンセリフ",
+        "mono": "等幅",
+        "timesRoman": "Times"
+      },
+      "options": "オプション",
+      "compactMode": "コンパクトモード",
+      "contactIcons": "連絡先アイコン",
       "bulletMarker": "Bullet Marker",
       "listSeparator": "List Separator",
       "markerOptions": {
@@ -604,7 +595,18 @@
       },
       "borderEnabled": "Show",
       "ptUnit": "pt",
+      "effectiveOutput": "適用結果",
+      "effectiveMargins": "余白（mm）：上{top} 下{bottom} 左{left} 右{right}",
+      "effectiveSectionGap": "セクション間隔",
+      "effectiveItemGap": "項目間隔",
+      "effectiveLineHeight": "行間",
       "effectiveListLineHeight": "List Line Height",
+      "effectiveBaseFont": "本文フォント",
+      "effectiveHeaderScale": "見出しスケール",
+      "effectiveHeaderFont": "見出しフォント",
+      "effectiveBodyFont": "本文フォント",
+      "compactHint": "コンパクトモードでは間隔と行間が詰まります。余白と本文フォントサイズは維持されます。",
+      "resetDefaults": "デフォルトに戻す",
       "workShowBy": "Show work experience by",
       "workDatesBy": "Show dates by",
       "workLocationBy": "Show location by",
@@ -661,26 +663,6 @@
       "jdMatchAnalysis": "JD一致分析",
       "interviewPrep": "面接準備"
     },
-    "alerts": {
-      "saveNotAvailable": "既存の履歴書を編集中のみ保存できます。",
-      "saveFailed": "履歴書の保存に失敗しました。もう一度お試しください。",
-      "saveAsMasterSuccess": "マスター履歴書として保存しました",
-      "saveAsMasterFailed": "マスター履歴書として保存できませんでした。もう一度お試しください。",
-      "coverLetterSaveSuccess": "カバーレターを保存しました",
-      "outreachSaveSuccess": "連絡メールを保存しました",
-      "downloadSuccess": "履歴書をダウンロードしました",
-      "reloadFailed": "変更は適用されましたが、履歴書の再読み込みに失敗しました。ページを更新してください。",
-      "downloadNotAvailable": "保存済みの履歴書のみダウンロードできます。",
-      "downloadFailed": "履歴書のダウンロードに失敗しました。もう一度お試しください。",
-      "coverLetterSaveFailed": "カバーレターの保存に失敗しました。もう一度お試しください。",
-      "coverLetterDownloadRequiresResume": "カバーレターをダウンロードする前に履歴書を保存してください。",
-      "coverLetterMissing": "カバーレターがありません。設定で生成を有効にして履歴書をカスタマイズしてください。",
-      "coverLetterDownloadFailed": "カバーレターのダウンロードに失敗しました: {error}",
-      "outreachSaveFailed": "連絡メールの保存に失敗しました。もう一度お試しください。",
-      "coverLetterGenerateFailed": "カバーレターの生成に失敗しました: {error}",
-      "outreachGenerateFailed": "連絡メールの生成に失敗しました: {error}",
-      "interviewPrepGenerateFailed": "面接準備の生成に失敗しました: {error}"
-    },
     "editorModes": {
       "design": "Design",
       "content": "Content"
@@ -720,6 +702,26 @@
       "saveAsMasterConfirmTitle": "マスター履歴書として保存しますか？",
       "saveAsMasterConfirmDescription": "この履歴書は今後の求人応募の調整のベースになります。他のマスター履歴書は保持されます。",
       "saveAsMasterConfirmLabel": "マスター履歴書として保存"
+    },
+    "alerts": {
+      "saveNotAvailable": "既存の履歴書を編集中のみ保存できます。",
+      "saveFailed": "履歴書の保存に失敗しました。もう一度お試しください。",
+      "saveAsMasterSuccess": "マスター履歴書として保存しました",
+      "saveAsMasterFailed": "マスター履歴書として保存できませんでした。もう一度お試しください。",
+      "coverLetterSaveSuccess": "カバーレターを保存しました",
+      "outreachSaveSuccess": "連絡メールを保存しました",
+      "downloadSuccess": "履歴書をダウンロードしました",
+      "reloadFailed": "変更は適用されましたが、履歴書の再読み込みに失敗しました。ページを更新してください。",
+      "downloadNotAvailable": "保存済みの履歴書のみダウンロードできます。",
+      "downloadFailed": "履歴書のダウンロードに失敗しました。もう一度お試しください。",
+      "coverLetterSaveFailed": "カバーレターの保存に失敗しました。もう一度お試しください。",
+      "coverLetterDownloadRequiresResume": "カバーレターをダウンロードする前に履歴書を保存してください。",
+      "coverLetterMissing": "カバーレターがありません。設定で生成を有効にして履歴書をカスタマイズしてください。",
+      "coverLetterDownloadFailed": "カバーレターのダウンロードに失敗しました: {error}",
+      "outreachSaveFailed": "連絡メールの保存に失敗しました。もう一度お試しください。",
+      "coverLetterGenerateFailed": "カバーレターの生成に失敗しました: {error}",
+      "outreachGenerateFailed": "連絡メールの生成に失敗しました: {error}",
+      "interviewPrepGenerateFailed": "面接準備の生成に失敗しました: {error}"
     },
     "projectsDialog": {
       "title": "プロフィールからプロジェクトを追加",
@@ -1177,7 +1179,184 @@
       "saveFailed": "メール設定を保存できませんでした。",
       "invalidPort": "ポート番号が無効です。",
       "togglePasswordVisibility": "アプリパスワードの表示を切り替える"
+    },
+    "security": {
+      "title": "セキュリティ",
+      "password": {
+        "title": "パスワード",
+        "current": "現在のパスワード",
+        "new": "新しいパスワード",
+        "code": "認証コード",
+        "change": "パスワードを変更",
+        "changed": "パスワードを変更しました。他のセッションはサインアウトされました。"
+      },
+      "twoFa": {
+        "title": "2 段階認証",
+        "disabledDesc": "Google Authenticator や Authy などの認証アプリでアカウントを保護します。",
+        "enable": "2FA を有効にする",
+        "scan": "認証アプリで QR コードをスキャンし、表示されたコードで確認してください。",
+        "manualKey": "スキャンできない場合はこのキーを入力",
+        "verifyCode": "確認コード",
+        "activate": "有効にする",
+        "enabledDesc": "アカウントで 2 段階認証が有効になっています。",
+        "recoveryCodes": "リカバリーコード",
+        "recoveryRemaining": "未使用のリカバリーコードが {count} 件残っています。",
+        "newRecovery": "新しいリカバリーコードを生成",
+        "generate": "生成",
+        "disable": "2FA を無効にする",
+        "confirmDisable": "2FA を無効にする",
+        "codesWarning": "安全な場所に保存してください。各コードは 1 回のみ使用でき、再表示されません。",
+        "copy": "コピー",
+        "copied": "コピーしました",
+        "done": "保存しました",
+        "disabled": "2 段階認証をオフにしました。",
+        "clockHint": "コードは30秒ごとに更新されます。失敗が続く場合は、端末の時刻が自動設定になっているか確認してください。",
+        "startOver": "最初からやり直す（新しいQR）"
+      },
+      "sessions": {
+        "title": "アクティブなセッション",
+        "current": "このデバイス",
+        "signOut": "サインアウト",
+        "revoke": "サインアウト",
+        "empty": "他のアクティブなセッションはありません。",
+        "issuedAt": "{date} にサインイン",
+        "unknownDevice": "不明なデバイス"
+      }
+    },
+    "github": {
+      "title": "GitHub連携",
+      "description": "GitHubアカウントを連携し、リポジトリ統合のためのOAuth認証情報を設定します。",
+      "connectionTitle": "GitHub接続",
+      "connectionDesc": "GitHubアカウントを連携してリポジトリにアクセスし、データを同期します。",
+      "connectedAs": "@{user} として接続中",
+      "disconnected": "未接続",
+      "disconnect": "接続解除",
+      "connectOAuth": "GitHubで接続",
+      "patPlaceholder": "またはパーソナルアクセストークン (PAT) を入力...",
+      "connectPat": "PATで接続",
+      "oauthAppTitle": "GitHub OAuthアプリ",
+      "oauthAppDesc": "独自のOAuthクライアントを使用する場合は認証情報を入力してください。",
+      "callbackUrl": "認証コールバックURL",
+      "clientId": "クライアントID",
+      "clientSecret": "クライアントシークレット",
+      "secretSaved": "•••••••• (シークレット保存済み)",
+      "copy": "コピー",
+      "copied": "コピーしました"
+    },
+    "linkedin": {
+      "title": "LinkedInセッション",
+      "description": "LinkedInブラウザーのクッキーを貼り付けると、求人検索でLinkedInセッションを使用できます。クッキーは暗号化され、再表示されることはありません。",
+      "configured": "セッション設定済み",
+      "notConfigured": "セッション未設定",
+      "updatedAt": "更新日時 {date}",
+      "unlink": "リンク解除",
+      "howTo": "ログインした状態でlinkedin.comを開き、DevTools → アプリケーション → Cookie に移動して、li_at と JSESSIONID の値をコピーしてください。",
+      "liAtLabel": "li_atクッキー",
+      "liAtPlaceholder": "li_atクッキーの値を貼り付け",
+      "jsessionidLabel": "JSESSIONIDクッキー（任意）",
+      "jsessionidPlaceholder": "JSESSIONIDクッキーの値を貼り付け",
+      "save": "セッションを保存",
+      "saved": "LinkedInセッションを保存しました。",
+      "errors": {
+        "liAtRequired": "li_atクッキーは必須です。",
+        "saveFailed": "LinkedInセッションを保存できませんでした。値を確認して再試行してください。",
+        "unlinkFailed": "LinkedInセッションのリンクを解除できませんでした。再試行してください。"
+      }
+    },
+    "emailAccounts": {
+      "title": "送信元メールアカウント",
+      "description": "Microsoft Outlook、Gmail、またはカスタムSMTPアカウントを設定してメールを送信します。",
+      "addAccount": "アカウントを追加",
+      "editAccount": "アカウントを編集",
+      "deleteAccount": "削除",
+      "makeDefault": "デフォルトに設定",
+      "defaultBadge": "デフォルト",
+      "senderAccountLabel": "送信元",
+      "testConnection": "接続をテスト",
+      "testing": "テスト中...",
+      "connectionSuccess": "接続に成功しました！",
+      "connectionFailed": "接続テストに失敗しました",
+      "noAccounts": "設定された送信元アカウントはありません。",
+      "provider": "プロバイダー",
+      "emailAddress": "メールアドレス",
+      "displayName": "表示名",
+      "password": "パスワード / アプリパスワード",
+      "passwordPlaceholder": "パスワードを入力",
+      "passwordSet": "（変更なし）",
+      "smtpHost": "SMTPホスト",
+      "smtpPort": "ポート",
+      "saveAccount": "アカウントを保存",
+      "cancel": "キャンセル",
+      "outlookHint": "STARTTLSを使用したOutlook SMTP (smtp-mail.outlook.com:587) を使用します。"
     }
+  },
+  "emailSignature": {
+    "label": "メール署名 (HTML)",
+    "placeholder": "<p><strong>お名前</strong><br>役職<br><a href=\"https://yoursite.com\">ウェブサイト</a></p>",
+    "hint": "任意。送信時、送信メールの HTML 部分に追加されます。テキスト専用クライアントには簡略版が渡されます。空にすると自動の連絡行を使用します。",
+    "preview": "プレビュー",
+    "tooLong": "署名が長すぎます（最大 {count} 文字）。HTML タブで短くしてください。",
+    "modes": {
+      "visual": "ビジュアル",
+      "html": "HTML"
+    },
+    "form": {
+      "name": "氏名",
+      "title": "役職",
+      "company": "会社",
+      "phone": "電話",
+      "email": "メール",
+      "website": "ウェブサイト",
+      "linkedin": "LinkedIn",
+      "color": "アクセントカラー",
+      "layout": {
+        "label": "レイアウト",
+        "stacked": "縦積み",
+        "inline": "インライン",
+        "table": "2 列"
+      },
+      "generate": "生成",
+      "fromProfile": "プロフィールから入力",
+      "details": "連絡先詳細",
+      "seedHint": "身份情報はキャリアプロフィールから入力されます。レイアウトと色を変更してください。",
+      "regenerateHint": "入力に合わせてプレビューが更新されます。詳細編集は HTML タブに切り替えてください。",
+      "styles": "文字スタイル",
+      "bold": "太字",
+      "italic": "斜体",
+      "underline": "下線",
+      "divider": "区切り線",
+      "usePhoto": "プロフィール写真",
+      "noPhoto": "ロゴとして使うにはプロフィール写真をアップロードしてください。",
+      "tagline": "タグライン",
+      "sections": {
+        "layout": "レイアウト",
+        "style": "スタイル",
+        "position": "配置と間隔"
+      },
+      "photoPosition": {
+        "label": "写真の位置",
+        "top": "上",
+        "left": "左",
+        "right": "右"
+      },
+      "align": {
+        "label": "配置",
+        "left": "左揃え",
+        "center": "中央揃え",
+        "right": "右揃え"
+      },
+      "nameSize": "名前のサイズ",
+      "photoSize": "写真のサイズ",
+      "spacing": {
+        "label": "間隔",
+        "compact": "コンパクト",
+        "normal": "標準",
+        "relaxed": "ゆったり"
+      },
+      "padding": "外側の余白"
+    },
+    "edit": "署名を編集",
+    "title": "メール署名"
   },
   "resumeViewer": {
     "resumeNotFound": "履歴書が見つかりません",
@@ -1194,6 +1373,7 @@
     "deleteFailedTitle": "削除に失敗しました",
     "errors": {
       "processingFailed": "履歴書を読み取れませんでした。再処理するか、削除して別のファイルをアップロードしてください。",
+      "noProvider": "AIプロバイダーが未接続のため、この履歴書を解析できませんでした。設定で接続してから再試行してください。",
       "stillProcessing": "履歴書はまだ処理中です。数秒待ってからページを更新してください。",
       "notProcessedYet": "履歴書はまだ処理されていません。カスタマイズ機能で構造化履歴書を生成してください。",
       "noDataAvailable": "利用可能な履歴書データがありません。",
@@ -1253,6 +1433,7 @@
     "generate": "カバーレターを生成",
     "regenerate": "再生成",
     "copyToClipboard": "クリップボードにコピー",
+    "copied": "コピーしました！",
     "editor": {
       "placeholder": "設定でカバーレター生成を有効にして履歴書をカスタマイズすると、ここに表示されます...",
       "tip": "ヒント：良いカバーレターは通常300〜400語程度です。必要に応じて編集してください。"
@@ -1264,8 +1445,7 @@
     },
     "print": {
       "emptyContent": "カバーレターの内容がありません。"
-    },
-    "copied": "コピーしました！"
+    }
   },
   "outreach": {
     "title": "連絡メール",
@@ -1420,14 +1600,14 @@
       "noJobDescription": "求人内容はありません。",
       "notes": "メモ",
       "notesPlaceholder": "この応募についてのメモを追加…",
-      "saveNotes": "メモを保存",
-      "resumeUnavailable": "応募した履歴書は利用できなくなりました。",
-      "loadFailed": "この応募を読み込めませんでした。",
-      "editResume": "履歴書を編集",
       "rejectionReason": "Rejection reason (for AI career insights)",
       "rejectionReasonPlaceholder": "e.g. No direct experience with the required stack",
       "interviewRounds": "Interview rounds",
-      "interviewRoundsPlaceholder": "e.g. 2"
+      "interviewRoundsPlaceholder": "e.g. 2",
+      "saveNotes": "メモを保存",
+      "resumeUnavailable": "応募した履歴書は利用できなくなりました。",
+      "loadFailed": "この応募を読み込めませんでした。",
+      "editResume": "履歴書を編集"
     },
     "bulk": {
       "selected": "{count} 件選択中",
@@ -1484,6 +1664,8 @@
       "editHint": "Click to edit",
       "viewDetails": "View details",
       "address": "住所",
+      "city": "都市",
+      "country": "国",
       "email": "この企業にメールを送信"
     },
     "size": {
@@ -1509,7 +1691,8 @@
       "interviewing": "Interviewing",
       "negotiating": "Negotiating",
       "won": "Won",
-      "lost": "Lost"
+      "lost": "Lost",
+      "trash": "Trash"
     },
     "form": {
       "addTitle": "Add Company",
@@ -1520,6 +1703,8 @@
       "email": "Email",
       "phone": "Phone",
       "address": "Address",
+      "city": "City",
+      "country": "Country",
       "website": "Website",
       "linkedin": "LinkedIn URL",
       "industry": "Industry",
@@ -1531,6 +1716,10 @@
       "none": "None",
       "validation": "Company name is required.",
       "invalidYear": "Year must be between 1600 and 2100.",
+      "companyDescription": "説明",
+      "companyDescriptionPlaceholder": "この会社の事業内容。空欄の場合はウェブサイトから取得します。",
+      "descriptionOrWebsite": "説明またはウェブサイトを入力してください — ウェブサイトから自動的に取得します。",
+      "autoFetchHint": "空欄の場合、ウェブサイトから一度だけ取得します。いつでも編集できます。",
       "failed": "Could not save the company.",
       "save": "Save Changes",
       "submit": "Add Company"
@@ -1553,6 +1742,9 @@
       "clearFilters": "フィルターをクリア",
       "size": "Size",
       "type": "Type",
+      "address": "住所",
+      "city": "都市",
+      "country": "国",
       "groupBy": "Group by",
       "groupNone": "No grouping",
       "groupSize": "Company size",
@@ -1563,6 +1755,7 @@
       "sortDateDesc": "新しい順",
       "sortDateAsc": "古い順",
       "status": "Status",
+      "statusNone": "ステータスなし",
       "columns": "Columns",
       "import": "Import",
       "export": "Export CSV",
@@ -1656,9 +1849,8 @@
     },
     "bulkEmail": {
       "title": "一括メール",
-      "description": "{count}件の企業にAI生成の個人化メールを送信します。各メールは調査され、カスタマイズされます。",
+      "description": "{count}件の企業にAI生成の個人化メールを送信します。各メールはカスタマイズされます。",
       "stepConfigure": "設定",
-      "stepResearch": "調査",
       "stepGenerate": "生成",
       "stepPreview": "プレビュー",
       "stepSending": "送信中",
@@ -1666,9 +1858,6 @@
       "instructionLabel": "追加指示",
       "instructionPlaceholder": "例：5年の経験に言及、100語以内",
       "generateAll": "すべて生成",
-      "researchingAll": "企業を調査中...",
-      "researching": "{company}を調査中...",
-      "researchSources": "検出されたソース: {sources}",
       "generating": "個人化メールを生成中...",
       "sendAll": "すべて送信",
       "edit": "編集",
@@ -1678,8 +1867,6 @@
       "progress": "{total}件中{sent}件送信済み",
       "done": "すべてのメールを送信しました！",
       "close": "閉じる",
-      "research": "調査",
-      "researchSummary": "調査概要",
       "regen": "再生成",
       "regenTarget": "再生成する内容",
       "regenBoth": "両方",
@@ -1765,7 +1952,7 @@
     "form": {
       "addTitle": "Add Contact",
       "editTitle": "Edit Contact",
-      "description": "Save the details of a person in your professional network.",
+      "description": "説明",
       "name": "Full name",
       "namePlaceholder": "e.g. Jane Doe",
       "company": "Company",
@@ -1782,7 +1969,6 @@
       "save": "Save Changes",
       "submit": "Add Contact",
       "email": "Email",
-      "description": "説明",
       "descriptionPlaceholder": "この連絡先に関するオプションのメモ…",
       "linkedinUrl": "LinkedIn URL",
       "linkedinUrlPlaceholder": "https://linkedin.com/in/…",
@@ -1915,6 +2101,14 @@
   "profile": {
     "title": "My Profile",
     "subtitle": "Your personal career memory, skill ROI and AI career advisor.",
+    "avatar": {
+      "upload": "Upload avatar",
+      "alt": "Profile avatar",
+      "hint": "JPG, PNG or WebP. Max 5 MB.",
+      "remove": "Remove",
+      "tooLarge": "Image must be under 5 MB.",
+      "invalidType": "Please select an image file."
+    },
     "header": {
       "sourceFrom": "元の履歴書"
     },
@@ -1958,6 +2152,7 @@
       "noDescription": "説明なし",
       "showReadme": "README を表示",
       "hideReadme": "README を隠す",
+      "readme": "README",
       "connectTitle": "GitHub に接続"
     },
     "tabs": {
@@ -2023,7 +2218,9 @@
     },
     "import": {
       "previewTitle": "インポートされたプロフィールのプレビュー",
-      "confirm": "インポートを確認"
+      "confirm": "インポートを確認",
+      "llmNotConfigured": "この操作は続行できません。最初にLLMプロバイダーを設定してください。",
+      "goToSettings": "設定 → AI へ移動"
     },
     "skills": {
       "title": "Skills",
@@ -2082,6 +2279,12 @@
       "description": "Which skills are worth learning next? The ROI engine scores skills against your saved job descriptions using demand, salary impact, learning effort and what you already know.",
       "refresh": "Refresh",
       "getAdvice": "Ask AI what to learn",
+      "suggestProjects": "Suggest Projects",
+      "projectIdeas": "Project Ideas",
+      "projectIdeasDescription": "AI-generated project ideas to strengthen your portfolio, based on your skills and career goals.",
+      "projectIdeasLoading": "Generating project ideas…",
+      "projectIdeasContextLabel": "What kind of projects interest you?",
+      "projectIdeasContextPlaceholder": "e.g. AI tools, open-source, full-stack apps, mobile games…",
       "skill": "Skill",
       "jobsUnlocked": "Jobs unlocked",
       "salaryImpact": "Salary impact",
@@ -2117,7 +2320,9 @@
       "difficulty": "難易度",
       "difficultyEasy": "簡単",
       "difficultyMedium": "普通",
-      "difficultyHard": "難しい"
+      "difficultyHard": "難しい",
+      "saveAsFuture": "Save as Future Project",
+      "saved": "Saved"
     },
     "market": {
       "title": "市場ポジション",
@@ -2160,6 +2365,12 @@
         "q2": "Which skill should I learn next?",
         "q3": "How can I improve my interview-to-accepted rate?",
         "q4": "What salary should I target?"
+      },
+      "confirm": {
+        "pendingAction": "Tool Execution Confirmation Required",
+        "execute": "Confirm & Execute",
+        "cancel": "Cancel",
+        "arguments": "Show Arguments"
       }
     },
     "education": {
@@ -2214,7 +2425,23 @@
       "search": "プロジェクトを検索…",
       "noResults": "一致するプロジェクトがありません。",
       "repoSearch": "リポジトリを検索…",
-      "noRepoResults": "一致するリポジトリがありません。"
+      "noRepoResults": "一致するリポジトリがありません。",
+      "status": {
+        "label": "Status",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "statusFilter": {
+        "all": "All",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "attachments": "Attachments",
+      "uploadAttachment": "Upload file",
+      "selected": "{count} selected",
+      "bulkDelete": "Delete {count}"
     },
     "achievements": {
       "title": "実績",
@@ -2338,6 +2565,11 @@
       "agent": "エージェント",
       "search": "検索"
     },
+    "skill": {
+      "coach": "キャリアコーチ",
+      "recruiter": "採用担当者",
+      "resumeAnalyst": "履歴書アナリスト"
+    },
     "confirm": {
       "pendingAction": "保留中のアクション",
       "execute": "実行",
@@ -2358,11 +2590,186 @@
       "info": "情報",
       "audit": "監査",
       "stats": "統計"
+    }
+  },
+  "onboarding": {
+    "stepOf": "ステップ {current} / {total}",
+    "skip": "設定をスキップ",
+    "welcome": {
+      "kicker": "さあ始めましょう",
+      "title": "Taylor へようこそ",
+      "description": "CVまたはLinkedInプロフィールを読み込んでマスターレジュメを作成し、プロフィールを一度に完成させましょう。詳細は手動で入力することもできます。",
+      "saveContinue": "保存して続行",
+      "skipStep": "このステップをスキップ",
+      "cv": {
+        "kicker": "CV ファイル",
+        "title": "CVを読み込む",
+        "description": "PDF、DOC、DOCXのレジュメをアップロードすると、Taylorが解析してプロフィールとマスターレジュメを完成させます。",
+        "action": "CVをアップロード"
+      },
+      "linkedin": {
+        "kicker": "LinkedIn",
+        "title": "LinkedInから読み込む",
+        "description": "LinkedInプロフィールを開き → マーク（…）→ PDFで保存 で、書き出したPDFをここにアップロードしてください。",
+        "action": "LinkedIn PDFをアップロード"
+      },
+      "llmNotice": "まずファイルをアップロードしてください。次にAIプロバイダーを接続すると、接続完了と同時にCVの解析が自動的に始まります。",
+      "manualLink": "またはプロフィールを手動で入力",
+      "importedBanner": "CVを読み込みました —プロフィールが完成しました。以下の内容を確認してください。"
     },
-    "skill": {
-      "coach": "キャリアコーチ",
-      "recruiter": "採用担当者",
-      "resumeAnalyst": "履歴書アナリスト"
+    "llm": {
+      "kicker": "AI プロバイダー",
+      "title": "LLM プロバイダーを接続",
+      "description": "Taylor はあなたのモデルを使って履歴書の作成や質問への回答を行います。キーはこのマシン内に暗号化して保存されます。",
+      "test": "接続をテスト",
+      "testOk": "接続に成功しました",
+      "testFailed": "接続に失敗しました",
+      "saveContinue": "保存して続行",
+      "keyRequired": "このプロバイダーには API キーが必要です。",
+      "baseUrlRequired": "{provider} にはベース URL が必要です。",
+      "saveFailed": "プロバイダー設定を保存できませんでした。",
+      "parseRetryFailed": "プロバイダーは保存されましたが、CVの解析に失敗しました。APIキーを確認して接続をテストし、もう一度保存してください。",
+      "parsePendingNotice": "CVは保存済みです。プロバイダーを接続するとすぐに解析されます。"
+    },
+    "resume": {
+      "kicker": "マスター履歴書",
+      "title": "最初のマスター履歴書を作成",
+      "description": "Taylor が作成する内容はすべてマスター履歴書から作成されます。プロフィールとスキルは自動的に取り込まれます。",
+      "seedHint": "アップロードした履歴書の項目は、前のステップで入力した内容を上書きします。",
+      "already": "マスター履歴書の準備完了 — プロフィールとスキルを取り込みました。",
+      "uploaded": "履歴書をアップロードしました — プロフィールとスキルを取り込みました。",
+      "continue": "続行"
+    },
+    "integrations": {
+      "kicker": "任意の連携",
+      "title": "Gmail と GitHub を連携",
+      "description": "どちらも任意です。今すぐ連携するか、スキップして設定を完了できます。",
+      "gmailTitle": "Gmail",
+      "gmailDescription": "アウトリーチメールの送受信に使います。Gmail のアプリパスワードを使用します。",
+      "gmailSave": "Gmail を保存",
+      "gmailSaved": "保存済み",
+      "gmailEmailRequired": "Gmail アドレスを入力してください。",
+      "githubTitle": "GitHub",
+      "githubDescription": "リポジトリを「プロフィール → プロジェクト」に取り込みます。",
+      "githubConnected": "連携済み",
+      "githubImported": "リポジトリを取り込みました。",
+      "finish": "設定を完了"
+    },
+    "done": {
+      "kicker": "準備完了",
+      "title": "設定が完了しました",
+      "description": "履歴書の作成を開始できます。変更は「設定」からいつでも可能です。",
+      "profile": "あなたについて",
+      "llm": "AI プロバイダー",
+      "resume": "マスター履歴書",
+      "gmail": "Gmail",
+      "github": "GitHub",
+      "configured": "設定済み",
+      "skipped": "スキップ",
+      "goDashboard": "ダッシュボードへ"
+    },
+    "settings": {
+      "runAgain": "セットアップを再実行",
+      "runAgainHint": "ガイド付きセットアップ（プロバイダー・マスター履歴書・連携）を繰り返します。"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "サインイン",
+      "subtitle": "おかえりなさい。サインインして続行してください。",
+      "lastUsed": "前回のログイン方法",
+      "identifier": "メールアドレスまたはユーザー名",
+      "identifierPlaceholder": "you@example.com",
+      "password": "パスワード",
+      "submit": "サインイン",
+      "noAccount": "アカウントをお持ちでない方は",
+      "createAccount": "新規作成",
+      "or": "または",
+      "continueWithGoogle": "Google で続行",
+      "invalidCredentials": "認証情報が正しくありません",
+      "togglePasswordVisibility": "パスワードの表示を切り替える",
+      "googleNotConfigured": "このサーバーでは Google ログインはまだ設定されていません。",
+      "needsVerification": "サインインする前にメールアドレスを確認してください。",
+      "continueWithGithub": "GitHub で続ける",
+      "continueWithLinkedin": "LinkedIn で続ける",
+      "githubNotConfigured": "このサーバーではまだ GitHub ログインが設定されていません。",
+      "linkedinNotConfigured": "このサーバーではまだ LinkedIn ログインが設定されていません。"
+    },
+    "register": {
+      "title": "アカウント作成",
+      "subtitle": "Taylor で応募を管理・カスタマイズしましょう。",
+      "email": "メールアドレス",
+      "username": "ユーザー名",
+      "usernameHint": "3〜32 文字：小文字・数字・アンダースコア",
+      "password": "パスワード",
+      "passwordHint": "12 文字以上",
+      "confirmPassword": "パスワード（確認）",
+      "submit": "アカウントを作成",
+      "haveAccount": "すでにアカウントをお持ちですか？",
+      "signIn": "サインイン",
+      "conflict": "そのメールアドレスまたはユーザー名は既に使われています",
+      "passwordMismatch": "パスワードが一致しません",
+      "verificationTitle": "メールを確認してください",
+      "verificationBody": "確認用リンクを {email} に送信しました。リンクを開いてアカウントを有効化してください。",
+      "backToLogin": "サインインに戻る"
+    },
+    "resend": {
+      "button": "メールを再送信",
+      "sent": "そのアドレスが未確認の場合、新しいメールを送信しました。"
+    },
+    "verifyEmail": {
+      "title": "メール確認",
+      "verifying": "メールアドレスを確認しています…",
+      "successTitle": "メールを確認しました",
+      "successBody": "アカウントが有効になりました — サインインできます。",
+      "signIn": "サインイン",
+      "invalid": "この確認リンクは無効か期限が切れています。",
+      "missing": "この確認リンクは不完全です。",
+      "failed": "確認に失敗しました — もう一度試してください。"
+    },
+    "twoFa": {
+      "title": "2 段階認証",
+      "subtitle": "認証アプリの 6 桁コードまたはリカバリーコードを入力してください。",
+      "code": "コード",
+      "codePlaceholder": "123456",
+      "submit": "確認",
+      "invalidCode": "認証コードが無効です",
+      "backToLogin": "サインインに戻る"
+    },
+    "errors": {
+      "rateLimited": "試行回数が多すぎます。しばらくしてから再試行してください。",
+      "generic": "問題が発生しました。もう一度お試しください。",
+      "network": "サーバーに接続できませんでした。",
+      "invalidCredentials": "認証情報が正しくありません"
+    },
+    "session": {
+      "signOut": "サインアウト"
+    },
+    "brand": {
+      "headline": "下書きから返信まで、すべての応募を記録。",
+      "body": "マスターレジュームをアップロードし、職種ごとにカスタマイズ。企業・連絡先・面接を一か所で管理。",
+      "note": "ローカルで実行 — データはこのマシンに留まります。"
+    },
+    "google": {
+      "invalid_state": "Google ログインを検証できませんでした。もう一度お試しください。",
+      "exchange_failed": "Google ログインに失敗しました。もう一度お試しください。",
+      "no_email": "その Google アカウントにはメールアドレスがありません。",
+      "link_required": "この Google メールに一致するアカウントがありません。まずパスワードでサインインしてください。",
+      "provision_failed": "Google からアカウントを作成できませんでした。もう一度お試しください。"
+    },
+    "github": {
+      "invalid_state": "GitHub ログインを確認できませんでした。もう一度お試しください。",
+      "exchange_failed": "GitHub ログインに失敗しました。もう一度お試しください。",
+      "no_email": "その GitHub アカウントにはメールアドレスがありません。",
+      "link_required": "この GitHub メールアドレスに一致するアカウントがありません。先にパスワードでログインしてください。",
+      "provision_failed": "GitHub アカウントからアカウントを作成できませんでした。もう一度お試しください。"
+    },
+    "linkedin": {
+      "invalid_state": "LinkedIn ログインを確認できませんでした。もう一度お試しください。",
+      "exchange_failed": "LinkedIn ログインに失敗しました。もう一度お試しください。",
+      "no_email": "その LinkedIn アカウントにはメールアドレスがありません。",
+      "link_required": "この LinkedIn メールアドレスに一致するアカウントがありません。先にパスワードでログインしてください。",
+      "provision_failed": "LinkedIn アカウントからアカウントを作成できませんでした。もう一度お試しください。"
     }
   }
 }

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -90,28 +91,38 @@ def cmd_sweep(_: argparse.Namespace) -> int:
     _say("  the /monitor-e2e skill) while you work on the app as normal.")
     _say("")
 
-    # Pre-seed the isolated DB with a known master BEFORE booting the server.
-    # Canonicalize to the exact ResumeData round-trip the app stores, so every
-    # optional field is present. Otherwise improve/preview hashes the raw
-    # (field-missing) dict while improve/confirm hashes the schema-defaulted
-    # round-trip — a mismatch the app rejects with 400 (its preview/confirm
-    # hash gate). See _hash_improved_data in app/routers/resumes.py.
     from app.schemas import ResumeData
+    from e2e_monitor.pgiso import create_scratch, drop_scratch, scratch_url
 
     raw_master = json.loads((_FIXTURES / "master.json").read_text(encoding="utf-8"))
     master = ResumeData.model_validate(raw_master).model_dump()
-    resume_id = seed_master_db(bundle.data_dir, master)
-    bundle.write_json(bundle.master_dir / "processed_data.json", master)
-    _say("  ✓ seed-master   canonical master → isolated DB (your real DB is untouched)")
+
+    # Scratch PostgreSQL DB (Phase 2.5): DATA_DIR no longer isolates the store —
+    # the child backend inherits DATABASE_URL from this env, and the seed writes
+    # to the same URL, so the dev's real database is never touched.
+    db_url = scratch_url()
+    os.environ["DATABASE_URL"] = db_url
 
     steps: list[dict[str, Any]] = []
-    # seed-master ran above (BEFORE boot) — record it first so flow-trace.json
-    # ordering matches actual execution.
-    steps.append({"stage": "seed-master", "ok": True, "ms": 0, "detail": {"resume_id": resume_id}})
     servers = Servers(bundle=bundle)
     variations: list[dict[str, Any]] = []
     try:
-        _say("  ▶ boot          spawning backend :8000 + frontend :5173 …")
+        create_scratch(db_url)
+
+        # Pre-seed the isolated DB with a known master BEFORE booting the server.
+        # Canonicalize to the exact ResumeData round-trip the app stores, so every
+        # optional field is present. Otherwise improve/preview hashes the raw
+        # (field-missing) dict while improve/confirm hashes the schema-defaulted
+        # round-trip — a mismatch the app rejects with 400 (its preview/confirm
+        # hash gate). See _hash_improved_data in app/routers/resumes.py.
+        resume_id = seed_master_db(bundle.data_dir, master, database_url=db_url)
+        bundle.write_json(bundle.master_dir / "processed_data.json", master)
+        _say("  ✓ seed-master   canonical master → isolated DB (your real DB is untouched)")
+
+        # seed-master ran above (BEFORE boot) — record it first so flow-trace.json
+        # ordering matches actual execution.
+        steps.append({"stage": "seed-master", "ok": True, "ms": 0, "detail": {"resume_id": resume_id}})
+        _say("  ▶ boot          spawning backend :8000 + frontend :5174 …")
         boot = servers.boot()
         steps.append({"stage": "boot", "ok": True, "ms": 0, "detail": boot})
         _say("  ✓ boot          backend up" + (" + frontend up" if boot.get("frontend_up") else " (frontend off — renders degrade to header+size)"))
@@ -168,6 +179,7 @@ def cmd_sweep(_: argparse.Namespace) -> int:
             )
     finally:
         servers.teardown()
+        drop_scratch(db_url)
 
     flow = build_flow_trace(steps)
     bundle.write_json(bundle.dir / "flow-trace.json", flow)

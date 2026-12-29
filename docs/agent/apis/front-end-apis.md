@@ -16,6 +16,22 @@ export async function apiDelete(endpoint: string);
 export function getUploadUrl(): string;
 ```
 
+## Authentication (cookie sessions)
+
+There is no `lib/api/auth.ts` — auth calls are made from the `app/(auth)/*` pages
+(`login`, `register`, `verify-email`, `2fa`) directly against `/api/v1/auth/*`.
+
+- Every `apiFetch` sends `credentials: 'include'`; access/refresh tokens live only in
+  `HttpOnly` cookies, never in a response body or `localStorage`.
+- A 401 mid-session redirects to `/login?next=…`, except on public auth pages
+  (`isAuthPage()` — login/register/2fa/verify-email).
+- `lib/auth/gate.ts` (`AUTH_PAGES`) tells the Next middleware which routes are public;
+  `lib/auth/jwt.ts` verifies the `rm_at` signature locally (shared `AUTH_JWT_SECRET`);
+  `middleware.ts` drives the `POST /auth/rotate` access-token throttle on gated
+  navigations.
+- `POST /auth/login` may answer `403 {detail: {code: "requires_verification"}}` →
+  the register/login pages render the "check your email" panel with a resend button.
+
 ## Resume Operations (`lib/api/resume.ts`)
 
 ```typescript
@@ -120,11 +136,17 @@ getSkillRoi({ skills?, include_advice? }) → CareerRoiResponse // deterministic
 ## Company Tracker (`lib/api/companies.ts`)
 
 ```typescript
-// Standalone company CRM (name/email/phone/address/website/size/type/linkedin/industry/founded)
+// Standalone company CRM (name/email/phone/address/website/size/type/linkedin/industry/founded/description)
 listCompanies() → CompanyListResponse                  // { companies: Company[] } ordered by name
 createCompany(payload: CompanyCreate) → Company        // dedupes (case-insensitive) on name server-side
+// when payload.description is empty and payload.website is set, the server
+// fetches the website ONCE and stores a condensed description (<=2000 chars);
+// a failed fetch never fails the create (description stays null)
 getCompany(id: string) → Company
 updateCompany(id: string, payload: CompanyUpdate) → Company   // partial; 409 on duplicate rename
+// backfill: when the resulting description is empty and a non-empty `website`
+// is part of the update, the server fetches it once; patches that don't touch
+// `website` never fetch
 deleteCompany(id: string) → void
 
 // Bulk CSV / Excel (.xlsx) upload with optional column mapping
@@ -162,6 +184,16 @@ updateLanguageConfig(language: string) → LanguageConfig
 ```
 
 > `updateLlmApiKey` (`PUT /config/llm-api-key`) no longer persists a key — keys are managed per-provider via the encrypted `/config/api-keys` endpoints above.
+
+## LinkedIn Session (`lib/api/linkedin.ts`)
+
+```typescript
+fetchLinkedInSession() → { configured: boolean; updated_at: string | null }
+saveLinkedInSession({ li_at, jsessionid? }) → { configured, updated_at }   // 502 if the supervisor push fails
+deleteLinkedInSession() → { removed: boolean }
+```
+
+> Cookie values are write-only: the backend returns only presence + freshness. Backs the Settings → LinkedIn Session card (`components/settings/linkedin-settings.tsx`) and the "Connect" chip on the job-scraper page.
 
 ## Provider Info
 

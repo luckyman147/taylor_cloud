@@ -190,6 +190,7 @@ TOOL_CATALOG: dict[str, ToolSpec] = {
             "name": {"type": "str", "required": True, "max_len": 200},
             "website": {"type": "str", "required": False, "max_len": 500},
             "industry": {"type": "str", "required": False, "max_len": 200},
+            "description": {"type": "str", "required": False, "max_len": 4000},
         },
         write=True,
         summary_template="Add company: {name}",
@@ -215,7 +216,7 @@ TOOL_CATALOG: dict[str, ToolSpec] = {
     ),
     "web_search": ToolSpec(
         name="web_search",
-        description="Search the general web for any topic. Uses DuckDuckGo to find relevant URLs, then Crawl4AI fetches full page content. Returns titles, URLs, and rich page excerpts. Use for technology trends, news, research, or any non-job query.",
+        description="Search the general web for any topic. Uses DuckDuckGo to find relevant URLs, then fetches full page content. Returns titles, URLs, and rich page excerpts. Use for technology trends, news, research, or any non-job query.",
         params={
             "query": {"type": "str", "required": True, "max_len": 200},
             "num_results": {"type": "int", "required": False, "default": 8},
@@ -740,6 +741,8 @@ async def _get_companies() -> dict[str, Any]:
                 "name": c.get("name"),
                 "industry": c.get("industry"),
                 "status": c.get("status"),
+                # Truncated — full descriptions live on the company record.
+                "description": (c.get("description") or "")[:200] or None,
             }
             for c in companies[:50]
         ],
@@ -913,10 +916,10 @@ async def _list_mcp_sources() -> dict[str, Any]:
 
 
 async def _web_search(query: str, num_results: int = 8) -> dict[str, Any]:
-    """General web search via DuckDuckGo + Crawl4AI page fetching.
+    """General web search via DuckDuckGo + page fetching.
 
     1. DuckDuckGo finds relevant URLs (free, no API key).
-    2. Crawl4AI fetches full page content as clean Markdown.
+    2. The page fetcher gets full page content as clean Markdown.
     """
     import asyncio
 
@@ -965,13 +968,13 @@ async def _web_search(query: str, num_results: int = 8) -> dict[str, Any]:
         if url:
             urls_to_crawl.append(url)
 
-    # Step 2: Crawl4AI fetches full page content for top results (in parallel)
+    # Step 2: fetch full page content for top results (in parallel)
     try:
-        from app.services.mcp.crawl4ai import Crawl4AIAdapter
+        from app.services.mcp.page_fetch import PageFetchAdapter
 
-        crawler = Crawl4AIAdapter()
+        crawler = PageFetchAdapter()
         if await crawler.is_available() and urls_to_crawl:
-            # Crawl top results in parallel (limit to avoid overload)
+            # Fetch top results in parallel (limit to avoid overload)
             crawl_urls = urls_to_crawl[:min(num_results, 5)]
             crawled = await crawler.fetch_pages(crawl_urls)
 
@@ -982,7 +985,7 @@ async def _web_search(query: str, num_results: int = 8) -> dict[str, Any]:
                     # Use first 1000 chars of page content as enriched snippet
                     r["snippet"] = crawled[url][:1000]
     except Exception as e:
-        logger.warning("Crawl4AI page fetch failed (using snippets only): %s", e)
+        logger.warning("page fetch failed (using snippets only): %s", e)
 
     return {
         "query": query,
@@ -1028,11 +1031,33 @@ Extract:
 Return JSON only:"""
 
     try:
-        result = await complete_json(prompt, schema_type="keywords")
+        # Memoized on the exact body+subject: re-running a Gmail tool within
+        # the TTL replays extraction instead of one 4096-token call per email.
+        from app import llm_cache
+
+        result = await llm_cache.get_or_compute(
+            llm_cache.make_key("email_entities", prompt),
+            lambda: complete_json(prompt, schema_type="keywords", max_tokens=800),
+        )
         return result if isinstance(result, dict) else {"is_job_alert": False}
     except Exception as e:
         logger.warning("Entity extraction failed: %s", e)
         return {"is_job_alert": False}
+
+
+async def _extract_entities_for(emails: list[Any]) -> list[dict[str, Any]]:
+    """Extract entities for a batch concurrently.
+
+    Each extraction is memoized, so repeated tool calls only pay for emails
+    not seen within the TTL; gather keeps the batch off the critical path.
+    """
+    import asyncio
+
+    return list(
+        await asyncio.gather(
+            *(_extract_entities_from_email(e.body, e.subject) for e in emails)
+        )
+    )
 
 
 async def _fetch_emails_with_entities(max_results: int = 10) -> dict[str, Any]:
@@ -1052,8 +1077,8 @@ async def _fetch_emails_with_entities(max_results: int = 10) -> dict[str, Any]:
         return {"emails": [], "total": 0, "hint": "No unread emails."}
 
     results = []
-    for e in emails:
-        entities = await _extract_entities_from_email(e.body, e.subject)
+    entities_list = await _extract_entities_for(emails)
+    for e, entities in zip(emails, entities_list):
         results.append({
             "uid": e.uid,
             "subject": e.subject,
@@ -1084,8 +1109,8 @@ async def _search_emails_with_entities(query: str, max_results: int = 10) -> dic
         return {"emails": [], "total": 0, "hint": f"No emails matched '{query}'."}
 
     results = []
-    for e in emails:
-        entities = await _extract_entities_from_email(e.body, e.subject)
+    entities_list = await _extract_entities_for(emails)
+    for e, entities in zip(emails, entities_list):
         results.append({
             "uid": e.uid,
             "subject": e.subject,
@@ -1116,8 +1141,8 @@ async def _search_sent_emails(query: str = "ALL", max_results: int = 10) -> dict
         return {"emails": [], "total": 0, "hint": f"No sent emails matched '{query}'."}
 
     results = []
-    for e in emails:
-        entities = await _extract_entities_from_email(e.body, e.subject)
+    entities_list = await _extract_entities_for(emails)
+    for e, entities in zip(emails, entities_list):
         results.append({
             "uid": e.uid,
             "subject": e.subject,
@@ -1153,7 +1178,7 @@ async def _search_entity_emails(entity_name: str, max_results: int = 10) -> dict
 
     # Deduplicate by subject + date
     seen: set[tuple[str, str]] = set()
-    all_emails: list[dict[str, Any]] = []
+    deduped: list[tuple[str, Any]] = []
 
     for folder, emails_list in [("inbox", inbox_emails), ("sent", sent_emails)]:
         for e in emails_list:
@@ -1161,17 +1186,21 @@ async def _search_entity_emails(entity_name: str, max_results: int = 10) -> dict
             if key in seen:
                 continue
             seen.add(key)
-            entities = await _extract_entities_from_email(e.body, e.subject)
-            all_emails.append({
-                "uid": e.uid,
-                "subject": e.subject,
-                "sender": e.sender,
-                "date": e.date,
-                "snippet": e.snippet,
-                "body": e.body,
-                "folder": folder,
-                "entities": entities,
-            })
+            deduped.append((folder, e))
+
+    entities_list = await _extract_entities_for([e for _, e in deduped])
+    all_emails: list[dict[str, Any]] = []
+    for (folder, e), entities in zip(deduped, entities_list):
+        all_emails.append({
+            "uid": e.uid,
+            "subject": e.subject,
+            "sender": e.sender,
+            "date": e.date,
+            "snippet": e.snippet,
+            "body": e.body,
+            "folder": folder,
+            "entities": entities,
+        })
 
     # Sort by date (most recent first)
     all_emails.sort(key=lambda x: x.get("date", ""), reverse=True)
@@ -1269,12 +1298,14 @@ async def _create_company(args: dict[str, Any]) -> dict[str, Any]:
     name = args.get("name", "")
     website = args.get("website")
     industry = args.get("industry")
+    description = args.get("description")
     if not name:
         return {"error": "name is required"}
     result = await db.create_company(
         name=name,
         website=website,
         industry=industry,
+        description=description,
     )
     return {"company": result, "message": f"Company added: {name}"}
 

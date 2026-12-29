@@ -10,7 +10,34 @@ http://localhost:8000/api/v1
 
 ## Authentication
 
-Currently none (local-first design).
+Cookie-based sessions with a signed access JWT (`rm_at`, HS256, 15 min) + opaque refresh family (`rm_rt`), issued only as `HttpOnly; SameSite=Lax` cookies — never in a JSON body. All `/api/v1` routes sit behind `require_user`; public routes are `/auth/*` and `GET /health`. `AUTH_ENABLED=false` (the default) ⇒ synthetic `local` user, zero auth queries. When auth is on: every non-GET request must send a same-origin `Origin` (checked by the `_OriginCheck` middleware), and if SMTP is configured, registration is hard-gated by email verification (`login` returns 403 `{"detail": {"code": "requires_verification"}}` until verified).
+
+### Auth
+
+```
+POST /auth/register         ← {email, username, password(min 12)}  → {user, requires_verification}
+POST /auth/login            ← {identifier, password, code?}  → user (+ cookies)
+                              403 {code: "requires_verification"} if unverified + SMTP on
+POST /auth/verify-email     ← {token}                   → {ok}   (link from email, 24 h TTL)
+POST /auth/resend-verification ← {email}                → {sent: true} (always uniform)
+POST /auth/refresh          (rotate rm_rt, mint access) → Set-Cookie only
+POST /auth/rotate           (access-token swap w/ grace) → Set-Cookie only
+POST /auth/logout           → {ok} + cookie clear
+GET  /auth/me               → user (401 if anonymous)
+POST /auth/password         ← {current_password, new_password}  (revokes other sessions)
+GET  /auth/sessions         → list of sessions
+DELETE /auth/sessions/{id}  → revoke one
+POST /auth/2fa/enroll       → {secret, uri}
+POST /auth/2fa/activate     ← {code}
+POST /auth/2fa/verify       ← {code}   (login-time second factor)
+POST /auth/2fa/disable      ← {code}
+GET  /auth/2fa/recovery-codes; POST /auth/2fa/recovery-codes/regenerate
+GET  /auth/google/start | /auth/google/callback   (OIDC, one-time auth_state)
+GET  /github/auth-url | POST /github/callback     (per-user token in users.github_token_enc)
+GET  /github/status | /github/repos; POST /github/disconnect
+```
+
+Rate limits: login/verify by IP+account (lockout counters), resend 6/IP and 3/account per 15 min, verify 20/IP per hour. Success/failure is audited in `auth_events` (see backend CLAUDE.md event catalog).
 
 ## Endpoints
 
@@ -18,7 +45,7 @@ Currently none (local-first design).
 
 ```
 GET /health           → {healthy, provider, model, error?}
-GET /status           → {status, llm_configured, llm_healthy, database_stats}
+GET /status           → {status, llm_configured, llm_healthy, database_stats, llm_usage}
 ```
 
 ### Configuration
@@ -115,6 +142,8 @@ GET /jobs/{id}             → {job_id, content, created_at}
 | Code | Meaning |
 |------|---------|
 | 400 | Bad request |
+| 401 | Unauthenticated (uniform body) |
+| 403 | Forbidden (wrong Origin, or `requires_verification`) |
 | 404 | Not found |
 | 413 | File too large (>4MB) |
 | 422 | Parsing failed |

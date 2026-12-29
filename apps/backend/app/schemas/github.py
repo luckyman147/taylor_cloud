@@ -35,3 +35,18 @@ class GitHubReposResponse(BaseModel):
 
     repos: list[GitHubRepo] = Field(description="List of repositories")
     total: int = Field(description="Total number of repos")
+
+
+class GitHubConfigResponse(BaseModel):
+    """GitHub OAuth configuration response."""
+
+    client_id: str = Field(default="", description="Configured GitHub OAuth App client ID")
+    has_client_secret: bool = Field(default=False, description="Whether GitHub client secret is set")
+
+
+class GitHubConfigRequest(BaseModel):
+    """Request to update GitHub OAuth configuration."""
+
+    client_id: str | None = Field(default=None, description="GitHub OAuth App client ID")
+    client_secret: str | None = Field(default=None, description="GitHub OAuth App client secret")
+

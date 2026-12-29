@@ -1,9 +1,12 @@
 """Boot/teardown the backend (+ optional frontend) for a run.
 
 The backend is spawned with DATA_DIR pointed at the bundle's ``data/`` dir, so
-the dev's real database.json and uploads are never touched, and the DATA_DIR-
-aware reads (feature flags / content language, via ``config_cache``) use the
-bundle's copied ``config.json``.
+the dev's real uploads are never touched, and the DATA_DIR-aware reads (feature
+flags / content language, via ``config_cache``) use the bundle's copied
+``config.json``. The DATABASE itself is isolated separately: the parent process
+exports ``DATABASE_URL`` to a per-sweep scratch database (see ``pgiso``) and the
+child inherits it — DATA_DIR alone no longer isolates anything (Phase 2.5
+PostgreSQL switch).
 
 The LLM key/provider is resolved separately, via ``app.config.load_config_file``
 which reads the repo's real ``apps/backend/data/config.json`` (a hardcoded path,
@@ -32,7 +35,7 @@ from e2e_monitor import API_BASE
 from e2e_monitor.bundle import Bundle
 
 BACKEND_HEALTH = f"{API_BASE}/health"
-FRONTEND_URL = "http://127.0.0.1:5173/"
+FRONTEND_URL = "http://127.0.0.1:5174/"
 
 
 def _port_is_free(port: int) -> bool:
@@ -84,6 +87,9 @@ class Servers:
             "HOST": "127.0.0.1",
             "RELOAD": "false",
             "FRONTEND_BASE_URL": FRONTEND_URL.rstrip("/"),
+            # The monitor's raw-httpx checks carry no session cookies — the
+            # guard must stay in its synthetic-local mode (auth plan §4.3).
+            "AUTH_ENABLED": "false",
         }
         self.procs.append(subprocess.Popen(
             ["uv", "run", "app"],
@@ -96,8 +102,8 @@ class Servers:
             raise RuntimeError("backend did not become healthy on :8000")
 
         if with_frontend and shutil.which("node") and shutil.which("npm"):
-            if not _port_is_free(5173):
-                # Something is on :5173 — require a 200 from the root before trusting
+            if not _port_is_free(5174):
+                # Something is on :5174 — require a 200 from the root before trusting
                 # it as the frontend (it proxies to our :8000). _wait() accepts any
                 # <500 (incl. 404), so an unrelated HTTP service squatting the port
                 # would be mistaken for a frontend; demand 200. Any failure leaves

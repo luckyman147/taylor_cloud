@@ -1,6 +1,8 @@
 """Application configuration using pydantic-settings."""
 
 import json
+import logging
+import os
 from pathlib import Path
 from typing import Any, Literal
 
@@ -30,46 +32,72 @@ def _write_config_json(config: dict[str, Any]) -> None:
 
 
 def load_config_file() -> dict[str, Any]:
-    """Load non-secret configuration, with decrypted API keys injected.
+    """Load the caller's non-secret configuration, with API keys injected.
 
-    API keys live in the encrypted SQLite store, not config.json. They are
+    The non-secret fields come from ``config_cache.load_config()``, which
+    resolves the caller through the identity ContextVar: authenticated
+    requests read their ``user_settings`` row, anonymous / auth-disabled
+    contexts (and users without a row) fall back to the config.json
+    snapshot (auth plan §7).
+
+    API keys live in the encrypted ``api_keys`` table, not config.json. They are
     injected here under ``api_keys`` so ``resolve_api_key(stored, provider)``
     keeps resolving per-provider keys everywhere ``stored`` is built from this
     function. ``save_config_file`` strips them again, so they never round-trip
     back to disk.
     """
-    config = _read_config_json()
+    from app.config_cache import load_config
+
+    config = load_config()
     config["api_keys"] = get_api_keys_from_config()
     return config
 
 
 def save_config_file(config: dict[str, Any]) -> None:
-    """Save non-secret configuration to config.json.
+    """Persist non-secret configuration for the calling identity.
 
     Secrets (``api_keys`` map and the legacy single ``api_key``) are stripped
-    before writing — they belong to the encrypted store only.
+    first — they belong to the encrypted store only.
+
+    Authenticated callers write their ``user_settings`` row (read-modify-write
+    of the full map, so all fields round-trip); anonymous / auth-disabled
+    contexts write the legacy config.json snapshot (auth plan §7). Either way
+    the caller's config cache entry is invalidated.
     """
+    from app.auth.context import get_user_id
+    from app.config_cache import invalidate_config_cache
+
     config = dict(config)
     config.pop("api_keys", None)
     config.pop("api_key", None)
-    _write_config_json(config)
+
+    uid = get_user_id()
+    if uid:
+        from app.database import db
+
+        db.put_user_settings_sync(uid, config)
+    else:
+        _write_config_json(config)
+    invalidate_config_cache(uid)
 
 
 def get_api_keys_from_config() -> dict[str, str]:
-    """Get decrypted API keys from the encrypted SQLite store.
+    """Get decrypted API keys from the encrypted ``api_keys`` table.
 
     Returns:
         Dictionary with key-store provider names as keys and plaintext keys as
-        values (entries that fail to decrypt are omitted).
+        values (entries that fail to decrypt are omitted). Rows are decrypted
+        with their owner's key: ``v1:`` per-user DEK ciphertext via
+        ``decrypt_any(row.user_id, …)``, legacy KEK ciphertext as before.
     """
-    from app.crypto import decrypt
+    from app.crypto import decrypt_any
     from app.database import db
 
     decrypted: dict[str, str] = {}
-    for provider, ciphertext in db.get_api_key_ciphertexts().items():
-        plaintext = decrypt(ciphertext)
+    for row in db.get_api_key_rows():
+        plaintext = decrypt_any(row["user_id"], row["ciphertext"])
         if plaintext:
-            decrypted[provider] = plaintext
+            decrypted[row["provider"]] = plaintext
     return decrypted
 
 
@@ -78,14 +106,24 @@ def save_api_keys_to_config(api_keys: dict[str, str]) -> None:
 
     Replace-all semantics mirror the legacy ``config["api_keys"] = api_keys``;
     the config router reads-merges-saves the full map.
+
+    Encryption follows the store's owner: an authenticated caller's keys are
+    sealed under their per-user DEK (plan §5.4); with auth disabled or no
+    identity in context the legacy master-KEK format is kept byte-for-byte.
     """
-    from app.crypto import encrypt
+    from app.auth.context import get_user_id
+    from app.crypto import encrypt, encrypt_for_user
     from app.database import db
 
+    owner = get_user_id() if settings.auth_enabled else None
     # Encrypt everything first, then swap in a single transaction, so a partial
     # failure (encryption error or DB write) can never wipe previously stored
     # keys mid-replace.
-    ciphertexts = {provider: encrypt(key) for provider, key in api_keys.items() if key}
+    ciphertexts = {
+        provider: (encrypt_for_user(owner, key) if owner else encrypt(key))
+        for provider, key in api_keys.items()
+        if key
+    }
     db.replace_api_keys(ciphertexts)
 
 
@@ -248,7 +286,14 @@ class Settings(BaseSettings):
     port: int = 8000
     reload: bool = False
     log_level: Literal["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"] = "INFO"
-    frontend_base_url: str = "http://localhost:5173"
+    frontend_base_url: str = "http://localhost:5174"
+
+    # Primary data store (PostgreSQL — Phase 2.5 hard switch). The same URL is
+    # used by both the async engine (document tables) and the sync engine
+    # (encrypted api_keys reads on the LLM hot path); ``postgresql+psycopg``
+    # runs natively in sync *and* async mode under SQLAlchemy. Override with
+    # ``DATABASE_URL`` (or ``DATABASE_URL_FILE`` for Docker secrets).
+    database_url: str = "postgresql+psycopg://resume:resume@127.0.0.1:5432/resume_matcher"
 
     # Hard timeout (seconds) for a single resume tailoring/improve request — the
     # backend wraps the improve flow in asyncio.wait_for(timeout=this). It MUST be
@@ -280,10 +325,53 @@ class Settings(BaseSettings):
     # parameter for providers that don't support it (via drop_params=True).
     reasoning_effort: Literal["minimal", "low", "medium", "high"] | None = None
 
+    # Client-side requests-per-minute cap for LLM calls, enforced by the
+    # LiteLLM Router as a pre-call check (deployment ``rpm``). 0 = disabled
+    # (default) so nothing changes unless configured — set LLM_RPM to your
+    # tier's per-minute request limit (e.g. 15 for Gemini's free tier).
+    # Calls over the cap fail locally with a rate-limit error and are
+    # backed off by the Router instead of earning an upstream 429.
+    llm_rpm: int = 0
+
+    @field_validator("llm_rpm", mode="before")
+    @classmethod
+    def clamp_llm_rpm(cls, v: Any) -> int:
+        """Clamp to [0, 100000]; treat blank/invalid env input as 0 (off)."""
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return 0
+        try:
+            rpm = int(float(str(v).strip()))
+        except (TypeError, ValueError, OverflowError):
+            return 0
+        return max(0, min(rpm, 100000))
+
     # GitHub OAuth
     github_client_id: str = ""
     github_client_secret: str = ""
-    frontend_url: str = "http://localhost:5173"
+
+    # LinkedIn OAuth
+    linkedin_client_id: str = ""
+    linkedin_client_secret: str = ""
+    # Per-user LinkedIn MCP supervisor (docker/linkedin-mcp). Empty base URL
+    # disables the service; the LinkedIn adapter falls back to legacy tooling.
+    linkedin_mcp_base_url: str = ""
+    linkedin_mcp_admin_token: str = ""
+    frontend_url: str = "http://localhost:5174"
+
+    # Authentication (multi-user identity; plan docs/plans/2026-10-03-multi-user-auth.md)
+    auth_enabled: bool = False
+    auth_cookie_secure: bool = False
+    auth_pepper: str = ""
+    # HS256 key for access-token JWTs (plan §4.1). Must be identical in the
+    # frontend's env — the Next middleware verifies signatures with it.
+    # Required (>= 32 chars) when AUTH_ENABLED=true; startup fails otherwise.
+    auth_jwt_secret: str = ""
+    # Race window (seconds) in which the just-replaced access token is still
+    # honored (in-flight requests / parallel navigations). 0 = absolute strict.
+    auth_token_grace_s: int = 5
+    owner_initial_password: str = ""
+    google_client_id: str = ""
+    google_client_secret: str = ""
 
     # Langfuse Observability
     langfuse_enabled: bool = False
@@ -315,8 +403,8 @@ class Settings(BaseSettings):
 
     # CORS Configuration
     cors_origins: list[str] = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ]
@@ -339,11 +427,6 @@ class Settings(BaseSettings):
         return self.data_dir / "database.json"
 
     @property
-    def sqlite_path(self) -> Path:
-        """Path to the SQLite database file (primary data store)."""
-        return self.data_dir / "resume_matcher.db"
-
-    @property
     def config_path(self) -> Path:
         """Path to config storage file."""
         return self.data_dir / "config.json"
@@ -357,5 +440,47 @@ class Settings(BaseSettings):
             return self.llm_api_key
         return _get_llm_api_key_with_fallback()
 
+
+# Fields that may be delivered via a Docker-secret file: setting
+# ``AUTH_JWT_SECRET_FILE=/run/secrets/auth_jwt_secret`` (etc.) reads the value
+# from that file at import time — secrets never appear in ``docker inspect``.
+# A directly-set env var always wins (checked first), matching the Postgres
+# ``*_FILE`` convention used by docker compose secrets.
+_FILE_SECRET_FIELDS = (
+    "database_url",
+    "auth_jwt_secret",
+    "auth_pepper",
+    "llm_api_key",
+    "owner_initial_password",
+    "google_client_id",
+    "google_client_secret",
+    "github_client_id",
+    "github_client_secret",
+    "linkedin_client_id",
+    "linkedin_client_secret",
+    "linkedin_mcp_admin_token",
+    "langfuse_secret_key",
+)
+
+
+def _load_file_secrets() -> None:
+    for name in _FILE_SECRET_FIELDS:
+        env_name = name.upper()
+        if env_name in os.environ:
+            continue
+        path = os.environ.get(f"{env_name}_FILE")
+        if not path:
+            continue
+        try:
+            os.environ[env_name] = Path(path).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            # Leave the field at its default; secrets required at boot
+            # (AUTH_JWT_SECRET) fail fast in the lifespan with a clear error.
+            logging.getLogger(__name__).warning(
+                "Could not read %s_FILE (%s): %s", env_name, path, exc
+            )
+
+
+_load_file_secrets()
 
 settings = Settings()

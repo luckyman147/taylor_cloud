@@ -1,0 +1,47 @@
+# VCS / tooling
+.git
+.github
+.claude
+.agents
+.opencode
+.cursor
+.idea
+
+# Dependencies & build output
+**/node_modules
+**/.next
+**/.venv
+**/venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/*.egg-info
+**/dist
+**/build
+
+# Runtime data & secrets — never bake into an image
+**/data
+**/uploads
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.sqlite3
+**/config.json
+**/.secret_key
+secrets/
+.env
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Docs / test / evidence artifacts (not needed to run the app)
+docs/
+report/
+artifacts/
+**/tests
+**/e2e_monitor
+**/coverage
+**/.coverage
+*.log
+*.md
+!README.md

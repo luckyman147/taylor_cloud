@@ -5,7 +5,7 @@
  */
 
 const DEFAULT_PUBLIC_API_URL = '/';
-const INTERNAL_API_ORIGIN = process.env.INTERNAL_API_ORIGIN ?? 'http://127.0.0.1:8000';
+export const INTERNAL_API_ORIGIN = process.env.INTERNAL_API_ORIGIN ?? 'http://127.0.0.1:8000';
 
 function normalizeApiUrl(value: string): string {
   const trimmed = value.trim();
@@ -31,7 +31,10 @@ function resolveRuntimeApiBase(apiBase: string): string {
 
 export const API_URL = normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_PUBLIC_API_URL);
 export const API_BASE = resolveRuntimeApiBase(toApiBase(API_URL));
-export const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://127.0.0.1:8100').replace(/\/+$/, '');
+export const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://127.0.0.1:8100').replace(
+  /\/+$/,
+  ''
+);
 
 // Default request timeout (ms). MUST match the backend's REQUEST_TIMEOUT_SECONDS
 // and the Next.js proxyTimeout (next.config.ts) — the shortest layer aborts
@@ -44,8 +47,55 @@ export const DEFAULT_TIMEOUT_MS = Number.isFinite(parsedTimeoutMs)
   : 240_000;
 
 /**
+ * Single-flight session refresh (auth plan §4.1): concurrent 401s share ONE
+ * POST /auth/refresh — parallel refreshes would trip the backend's
+ * reuse-detection and revoke the family (session killed by your own tabs).
+ */
+let refreshInFlight: Promise<boolean> | null = null;
+
+function refreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    })().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+function isAuthPage(): boolean {
+  const path = window.location.pathname;
+  return path === '/login' || path === '/register' || path === '/2fa' || path === '/verify-email';
+}
+
+function redirectToLogin(): void {
+  if (typeof window === 'undefined' || isAuthPage()) return;
+  const next = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
+  try {
+    window.location.assign(`/login?next=${next}`);
+  } catch {
+    // jsdom in tests has no navigation — the event still fires for listeners.
+  }
+  window.dispatchEvent(new Event('auth:session-expired'));
+}
+
+/**
  * Standard fetch wrapper with common error handling.
  * Returns the Response object for flexibility.
+ *
+ * Sessions are cookie-based: every request sends `credentials: 'include'`
+ * (callers may override). A 401 on a non-`/auth/*` endpoint triggers a
+ * single-flight `POST /auth/refresh` and one retry; if the refresh fails the
+ * user is sent to `/login?next=…`.
  *
  * @param endpoint - API endpoint path or absolute URL
  * @param options - Standard RequestInit options
@@ -67,25 +117,44 @@ export async function apiFetch(
     url = resolveRuntimeApiBase(normalizedEndpoint);
   }
 
+  // /auth/* 401s are *answers* (bad password/code), not expired sessions —
+  // never burn a refresh on them (would also loop the retry).
+  const isAuthCall = !isAbsoluteUrl && normalizedEndpoint.startsWith('/auth');
+
   // Defaults to DEFAULT_TIMEOUT_MS, which tracks the backend's
   // REQUEST_TIMEOUT_SECONDS (see next.config.ts proxyTimeout — all three layers
   // must agree or the shortest aborts first).
   const timeout = timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
 
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error(
-        'Request timed out. If you are running a local LLM, increase NEXT_PUBLIC_REQUEST_TIMEOUT_MS (and the backend REQUEST_TIMEOUT_SECONDS to match); otherwise try a shorter job description or check your connection.'
-      );
+  const attempt = async (isRetry: boolean): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+      const res = await fetch(url, {
+        credentials: 'include',
+        ...options,
+        signal: controller.signal,
+      });
+      if (res.status === 401 && !isAuthCall && !isRetry && typeof window !== 'undefined') {
+        if (await refreshSession()) {
+          return await attempt(true);
+        }
+        redirectToLogin();
+      }
+      return res;
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error(
+          'Request timed out. If you are running a local LLM, increase NEXT_PUBLIC_REQUEST_TIMEOUT_MS (and the backend REQUEST_TIMEOUT_SECONDS to match); otherwise try a shorter job description or check your connection.'
+        );
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
     }
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
+  };
+
+  return attempt(false);
 }
 
 /**

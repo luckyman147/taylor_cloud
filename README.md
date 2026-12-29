@@ -47,7 +47,7 @@
 ┌───────────────┐   HTTP/JSON    ┌────────────────────────────────┐
 │ Next.js 16    │ ◄────────────► │ FastAPI backend (uvicorn)      │
 │ Frontend      │  /api/v1/*     │ - LLM via litellm              │
-│ (apps/frontend)│                │ - SQLite (tinydb migrate)     │
+│ (apps/frontend)│                │ - PostgreSQL (tinydb migrate) │
 └───────────────┘                │ - Playwright parsing          │
                                  │ - Fernet-encrypted keys       │
                                  └──────────────┬─────────────────┘
@@ -67,14 +67,26 @@ Three components can be configured independently and are verified through the ba
 ```bash
 cd apps/backend
 
-# Install (once)
+# PostgreSQL (the only data store) — from the repo root:
+docker compose up -d postgres
+
+# Install (once). Extras: --extra dev (test suite), --extra eval (DEEPEVAL_ENABLED
+# chat evals — deepeval), --extra e2e-monitor (pypdf PDF probe).
 uv sync
 
 # Configure secrets — never commit the real .env
 cp .env.example .env
+# DATABASE_URL in .env must point at the running server (default
+# postgresql+psycopg://resume:resume@127.0.0.1:5432/resume_matcher).
 
 # Run the API server (loads LLM/GitHub/CORS config from .env)
 uv run uvicorn app.main:app --reload --port 8002
+```
+
+Upgrading from an older SQLite checkout? Copy the legacy `data/resume_matcher.db` once:
+
+```bash
+uv run python -m app.scripts.migrate_sqlite_to_pg        # add --dry-run to preview
 ```
 
 Health check: <http://127.0.0.1:8002/api/v1/health>.
@@ -112,7 +124,7 @@ Supported values for `LLM_PROVIDER`: `openai`, `openai_compatible`, `anthropic`,
 2. Go to **Settings → LLM Provider**.
 3. Pick your provider, paste the model and API key, hit **Save & Test** (uses the provider's `/chat/completions`).
 
-The UI stores the key **encrypted** in the SQLite database using a Fernet key in `apps/backend/data/.secret_key`. This is the trade-off: you can manage providers at runtime without touching `.env`, but if the `data/` volume is deleted (or you re-clone without `data/`), the stored keys are unrecoverable and you must re-enter them.
+The UI stores the key **encrypted** in the PostgreSQL `api_keys` table using a Fernet key in `apps/backend/data/.secret_key`. This is the trade-off: you can manage providers at runtime without touching `.env`, but if both the `data/` volume and the database are deleted (or you re-clone without `data/`), the stored keys are unrecoverable and you must re-enter them.
 
 **Verify:** `GET http://127.0.0.1:8002/api/v1/status` → `"llm_configured": true` and `"llm_healthy": true`.
 
@@ -198,25 +210,21 @@ ONLY there, never into tracked files or commit/push them.
 
 ## 6. Docker / production
 
-A multi-stage `Dockerfile` builds the Next.js standalone output plus the Python backend and serves both behind a single Node `server.js`:
+The Compose stack runs **three services**: `postgres` (PostgreSQL 17), `backend` (FastAPI + Playwright), and `frontend` (Next.js standalone) — wired together on an internal network with file-based Docker secrets (`./secrets/*`, gitignored; never passed as plain env).
 
 ```bash
-docker build -t resume-matcher .
-docker run -p 3000:3000 \
-  -v resume-data:/app/backend/data \
-  -e LLM_PROVIDER=gemini \
-  -e LLM_MODEL=gemini/gemini-3-flash-preview \
-  -e LLM_API_KEY=... \
-  resume-matcher
+# One-time: generate the secrets (postgres password, auth JWT/pepper, …)
+docker\gen-secrets.ps1          # or: sh docker/gen-secrets.sh
+
+# Build + start everything (postgres → backend → frontend, healthchecked)
+docker compose up -d --build
 ```
 
-Or with Compose — `docker-compose.yml` already maps the env vars (`LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_API_BASE`, `FRONTEND_BASE_URL`, `CORS_ORIGINS`), exposes port 3000 and mounts the `resume-data` volume:
+The app is served at <http://localhost:3000>; the frontend proxies `/api/*` to the backend (which is not published to the host — uncomment its port in `docker-compose.yml` for debugging). LLM settings come from `LLM_PROVIDER`/`LLM_MODEL` in a root `.env` (compose passes them through) plus the optional `secrets/llm_api_key`.
 
-```bash
-docker compose up --build
-```
+> Data note: the database lives in the `pgdata` volume (PostgreSQL); uploaded resumes, encrypted keys, and `config.json` live under `apps/backend/data` in the `backend-data` volume. Back both up.
 
-> Data note: all app state (SQLite DB, uploaded resumes, encrypted keys, `github_token.json`) lives under `apps/backend/data`. Keep that volume backed up.
+Coming from the old single-image `Dockerfile`? It was removed in favor of the split stack — use `docker compose up --build` instead.
 
 ## 7. Initialize MCP servers
 
@@ -233,23 +241,24 @@ config/mcporter add exa --command exa-mcp-server
 
 **LinkedIn:**
 
+In the **Docker stack** there is nothing to install: the compose file runs a dedicated `linkedin-mcp` service (`docker/linkedin-mcp/`) that pools one `mcp-server-linkedin` instance per Taylor user. Each user links their own LinkedIn session from **Settings → LinkedIn Session** by pasting the `li_at` (and optional `JSESSIONID`) browser cookies — they are encrypted at rest (per-user DEK) and seeded into that user's MCP instance; cookie values are never shown again. The service is internal-only (no published ports) and authenticated with `secrets/linkedin_mcp_admin_token` (generated by `docker/gen-secrets.ps1|.sh`).
+
+For **local dev outside compose** (no supervisor), the legacy single-user flow still works:
+
 ```bash
 pip install mcp-server-linkedin
-```
-
-The LinkedIn MCP needs an interactive, non-headless login on first use — run it **once** as a standalone server to approve the browser login and store the session token:
-
-```bash
 # First login — a visible browser opens for the OAuth/SIMple OTP flow
 npx fastmcp run mcp-server-linkedin --login --no-headless
-```
-
-After the login succeeds, run it so the token is picked up by the app, and register it:
-
-```bash
+# Then run it so the token is picked up by the app, and register it:
 npx fastmcp run mcp-server-linkedin --profile linkedin --no-headless
-config/mcporter.json  add the "linkedin" entry
+# config/mcporter.json  add the "linkedin" entry
 ```
+
+Session endpoints (both stacks):
+
+- `GET /api/v1/linkedin/session` — whether a LinkedIn session is stored (values never returned)
+- `PUT /api/v1/linkedin/session` — save/replace cookies (pushes to the supervisor when configured)
+- `DELETE /api/v1/linkedin/session` — unlink (DB row + supervisor files)
 
 Once registered, the app surfaces MCP state in **Settings** and through the API:
 
@@ -266,14 +275,16 @@ Secrets are **never** part of this repository. `.gitignore` protects them, so ve
 | `apps/backend/.env` | LLM/GitHub/CORS secrets | ✔ (ignored via `.env*`) |
 | `.env`, `.env.local`, `.env.*` | any runtime env | ✔ (use `.env.sample`/`.env.example` as tracked templates) |
 | `config/mcporter.json` | MCP API keys (e.g. EXA) | ✔ |
-| `apps/backend/data/` | SQLite, `.secret_key`, `github_token.json` | ✔ (only `.gitkeep` is tracked) |
+| `apps/backend/data/` | `.secret_key`, `config.json`, `github_token.json`, uploads, legacy SQLite | ✔ (only `.gitkeep` is tracked) |
+| `secrets/` | Docker secrets (generated, real values) | ✔ (only `*.sample` templates are tracked) |
 | `*.log` | runtime logs (incl. linkedin-mcp.log) | ✔ |
 
 ## Troubleshooting
 
 - **Status shows `setup_required`** → no `LLM_API_KEY`/provider set, or no master resume yet. Check `/api/v1/status` and the two bullet points above (LLM init, master resume creation).
+- **Backend can't reach PostgreSQL** → `docker compose up -d postgres` (or check `DATABASE_URL` in `apps/backend/.env` — host/port must match `POSTGRES_PORT`, default 5432).
 - **Frontend can't reach the API** → confirm the backend runs on port 8002 and `BACKEND_ORIGIN` in `apps/frontend/.env` matches; restart both dev servers.
 - **Gemini model not found** → the `LLM_PROVIDER` id is `gemini` (so the model id reads `gemini/…`), not `google`.
 - **Settings can't connect GitHub** → use the PAT flow (Option B), or set the OAuth app's callback URL exactly to `<frontend>/settings` and restart the backend.
 - **Ollama / local models** → set `LLM_PROVIDER=ollama` and `LLM_API_BASE=http://localhost:11434/v1`.
-```
+- **Compose login says "Invalid credentials" for a password that works on the dev server** → password hashes are bound to `AUTH_PEPPER` (see `app/auth/hashing.py`). `secrets/auth_pepper` must equal the pepper the database's hashes were made with: for a migrated DB copy `AUTH_PEPPER` from `apps/backend/.env`, or regenerate `secrets/*` with `docker\gen-secrets.ps1`, which now seeds it from `.env` when present. Restart the backend after changing it.

@@ -1,6 +1,5 @@
 """Tests for MCP OAuth (PKCE, state management)."""
 
-import time
 import pytest
 from app.services.mcp.oauth.pkce import (
     generate_code_verifier,
@@ -10,6 +9,7 @@ from app.services.mcp.oauth.pkce import (
 from app.services.mcp.oauth.state import (
     generate_oauth_state,
     validate_oauth_state,
+    OAuthState,
     STATE_EXPIRY_SECONDS,
 )
 from app.services.mcp.errors import MCPOAuthError
@@ -64,80 +64,98 @@ class TestPKCE:
 
 
 class TestOAuthState:
-    """Test OAuth state generation and validation."""
+    """State generation/validation — DB-backed single-use (auth plan §4.2)."""
 
-    def test_generate_and_validate(self):
-        state = generate_oauth_state(
+    async def test_generate_and_validate(self, isolated_db):
+        state = await generate_oauth_state(
             user_id="user1",
             server_id="mcp_server1",
             code_verifier="test_verifier_123",
             redirect_uri="http://localhost:3000/callback",
         )
-        result = validate_oauth_state(state, "user1", "mcp_server1")
+        result = await validate_oauth_state(state, "user1", "mcp_server1")
+        assert isinstance(result, OAuthState)
         assert result.state_id is not None
         assert result.user_id == "user1"
         assert result.server_id == "mcp_server1"
         assert result.code_verifier == "test_verifier_123"
         assert result.redirect_uri == "http://localhost:3000/callback"
 
-    def test_wrong_user_rejected(self):
-        state = generate_oauth_state(
+    async def test_replay_rejected(self, isolated_db):
+        """The regression this fix exists for: a consumed state must fail."""
+        state = await generate_oauth_state(
+            user_id="user1", server_id="mcp_server1",
+            code_verifier="v", redirect_uri="http://localhost/cb",
+        )
+        first = await validate_oauth_state(state, "user1", "mcp_server1")
+        assert isinstance(first, OAuthState)
+        replay = await validate_oauth_state(state, "user1", "mcp_server1")
+        assert isinstance(replay, str)
+        assert "already been used" in replay
+
+    async def test_wrong_user_rejected(self, isolated_db):
+        state = await generate_oauth_state(
             user_id="user1",
             server_id="mcp_server1",
             code_verifier="verifier",
             redirect_uri="http://localhost:3000/callback",
         )
-        result = validate_oauth_state(state, "wrong_user", "mcp_server1")
+        result = await validate_oauth_state(state, "wrong_user", "mcp_server1")
         assert isinstance(result, str)
         assert "different user" in result
 
-    def test_wrong_server_rejected(self):
-        state = generate_oauth_state(
+    async def test_wrong_server_rejected(self, isolated_db):
+        state = await generate_oauth_state(
             user_id="user1",
             server_id="mcp_server1",
             code_verifier="verifier",
             redirect_uri="http://localhost:3000/callback",
         )
-        result = validate_oauth_state(state, "user1", "wrong_server")
+        result = await validate_oauth_state(state, "user1", "wrong_server")
         assert isinstance(result, str)
         assert "different server" in result
 
-    def test_expired_state_rejected(self):
-        # Generate state with old timestamp
+    async def test_expired_state_rejected(self, isolated_db):
+        from app.auth.hashing import sha256_hex
+        from app.auth.tokens import iso_after_seconds
         from app.crypto import encrypt
         import json
-        import base64
-        import secrets
 
-        old_data = {
-            "state_id": secrets.token_hex(16),
+        raw = "expired-state-raw-value"
+        payload = {
+            "state_id": "sid",
             "user_id": "user1",
             "server_id": "mcp_server1",
             "code_verifier": "verifier",
             "redirect_uri": "http://localhost:3000/callback",
-            "created_at": time.time() - STATE_EXPIRY_SECONDS - 1,  # Expired
         }
-        encrypted = encrypt(json.dumps(old_data))
-        state = base64.urlsafe_b64encode(encrypted.encode()).decode()
-
-        result = validate_oauth_state(state, "user1", "mcp_server1")
+        await isolated_db.create_auth_state(
+            state_hash=sha256_hex(raw),
+            kind="mcp_oauth",
+            user_id="user1",
+            server_id="mcp_server1",
+            payload_enc=encrypt(json.dumps(payload)),
+            expires_at=iso_after_seconds(-STATE_EXPIRY_SECONDS - 1),
+        )
+        result = await validate_oauth_state(raw, "user1", "mcp_server1")
         assert isinstance(result, str)
         assert "expired" in result
 
-    def test_invalid_state_format(self):
-        result = validate_oauth_state("invalid_state", "user1", "mcp_server1")
+    async def test_unknown_state_rejected(self, isolated_db):
+        result = await validate_oauth_state("invalid_state", "user1", "mcp_server1")
         assert isinstance(result, str)
-        assert "Invalid" in result or "decrypt" in result
+        assert "not found" in result
 
-    def test_state_is_unique(self):
-        state1 = generate_oauth_state("user1", "mcp1", "v1", "http://localhost/cb")
-        state2 = generate_oauth_state("user1", "mcp1", "v1", "http://localhost/cb")
+    async def test_state_is_unique(self, isolated_db):
+        state1 = await generate_oauth_state("user1", "mcp1", "v1", "http://localhost/cb")
+        state2 = await generate_oauth_state("user1", "mcp1", "v1", "http://localhost/cb")
         assert state1 != state2
 
-    def test_state_preserves_all_data(self):
+    async def test_state_preserves_all_data(self, isolated_db):
         verifier = "my_custom_verifier_12345"
         redirect = "https://example.com/callback"
-        state = generate_oauth_state("user1", "mcp1", verifier, redirect)
-        result = validate_oauth_state(state, "user1", "mcp1")
+        state = await generate_oauth_state("user1", "mcp1", verifier, redirect)
+        result = await validate_oauth_state(state, "user1", "mcp1")
+        assert isinstance(result, OAuthState)
         assert result.code_verifier == verifier
         assert result.redirect_uri == redirect

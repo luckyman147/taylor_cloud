@@ -1090,6 +1090,9 @@ class EmailConfigRequest(BaseModel):
     sender_name: str | None = None
     use_tls: bool | None = None
     password: str | None = None
+    # Mirrors career_profiles.email_signature (profile is source of truth).
+    # None = don't change; empty string = clear; value = set (sanitized).
+    email_signature: str | None = Field(default=None, max_length=20000)
 
 
 class EmailConfigResponse(BaseModel):
@@ -1101,6 +1104,7 @@ class EmailConfigResponse(BaseModel):
     sender_name: str = ""
     use_tls: bool = True
     has_password: bool = False
+    email_signature: str = ""
 
 
 class SendEmailResponse(BaseModel):
@@ -1205,6 +1209,10 @@ class StatusResponse(BaseModel):
     has_master_resume: bool
     master_resume_count: int = 0
     database_stats: dict[str, Any]
+    # In-process LLM token usage since startup (rate-limit observability):
+    # {"totals": {"calls", "prompt_tokens", "completion_tokens"},
+    #  "by_tag": {<trace/schema>: {...}}}. None only if usage tracking failed.
+    llm_usage: dict[str, Any] | None = None
 
 
 # Diff-Based Improvement Models

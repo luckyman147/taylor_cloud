@@ -7,10 +7,14 @@ import logging
 import shutil
 import uuid
 
+from app.config import settings
 from app.schemas.job_scraper import JobListing, JobSearchFilters
 from app.services.mcp.base import BaseMCPAdapter
 
 logger = logging.getLogger(__name__)
+
+# Fallback target when no supervisor is configured (legacy single-user dev).
+_LEGACY_MCP_URL = "http://localhost:3005/mcp"
 
 
 class LinkedInAdapter(BaseMCPAdapter):
@@ -22,7 +26,36 @@ class LinkedInAdapter(BaseMCPAdapter):
 
     MCP_PORT = 3005
 
+    @staticmethod
+    def _user_id() -> str:
+        from app.auth.context import get_user_id
+
+        return get_user_id() or "local"
+
+    def _mcp_url(self) -> str:
+        base = settings.linkedin_mcp_base_url.rstrip("/")
+        if not base:
+            return _LEGACY_MCP_URL
+        return f"{base}/instances/{self._user_id()}/mcp"
+
+    def _mcp_headers(self) -> dict[str, str]:
+        base = settings.linkedin_mcp_base_url.rstrip("/")
+        token = settings.linkedin_mcp_admin_token
+        if base and token:
+            return {"Authorization": f"Bearer {token}"}
+        return {}
+
     async def is_available(self) -> bool:
+        base = settings.linkedin_mcp_base_url.rstrip("/")
+        if base:
+            try:
+                import httpx
+
+                async with httpx.AsyncClient() as client:
+                    resp = await client.get(f"{base}/healthz", timeout=5.0)
+                    return resp.status_code == 200
+            except Exception:
+                return False
         if not shutil.which("mcporter"):
             return False
         try:
@@ -133,7 +166,7 @@ class LinkedInAdapter(BaseMCPAdapter):
                 args["work_type"] = work_type
 
             async with streamablehttp_client(
-                f"http://localhost:{self.MCP_PORT}/mcp"
+                self._mcp_url(), headers=self._mcp_headers() or None
             ) as (read_stream, write_stream, _):
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()

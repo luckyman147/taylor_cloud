@@ -7,6 +7,7 @@ import {
   type SupportedLanguage,
 } from '@/lib/api/config';
 import { locales, defaultLocale, localeNames, type Locale } from '@/i18n/config';
+import { lsGet, lsSet } from '@/lib/storage';
 
 const CONTENT_STORAGE_KEY = 'resume_matcher_content_language';
 const UI_STORAGE_KEY = 'resume_matcher_ui_language';
@@ -33,13 +34,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const loadLanguages = async () => {
       try {
         // Load UI language from localStorage (client-side only)
-        const cachedUiLang = localStorage.getItem(UI_STORAGE_KEY);
+        const cachedUiLang = lsGet(UI_STORAGE_KEY);
         if (cachedUiLang && locales.includes(cachedUiLang as Locale)) {
           setUiLanguageState(cachedUiLang as Locale);
         }
 
         // Try localStorage first for content language
-        const cachedContentLang = localStorage.getItem(CONTENT_STORAGE_KEY);
+        const cachedContentLang = lsGet(CONTENT_STORAGE_KEY);
         if (cachedContentLang && locales.includes(cachedContentLang as Locale)) {
           setContentLanguageState(cachedContentLang as SupportedLanguage);
         }
@@ -48,7 +49,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         const config = await fetchLanguageConfig();
         if (config.content_language && locales.includes(config.content_language as Locale)) {
           setContentLanguageState(config.content_language);
-          localStorage.setItem(CONTENT_STORAGE_KEY, config.content_language);
+          lsSet(CONTENT_STORAGE_KEY, config.content_language);
         }
       } catch (error) {
         console.error('Failed to load language config:', error);
@@ -72,7 +73,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       try {
         // Optimistically update UI
         setContentLanguageState(lang);
-        localStorage.setItem(CONTENT_STORAGE_KEY, lang);
+        lsSet(CONTENT_STORAGE_KEY, lang);
 
         // Persist to backend
         await updateLanguageConfig({ content_language: lang });
@@ -80,7 +81,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         console.error('Failed to update content language:', error);
         // Revert on error
         setContentLanguageState(previousLang);
-        localStorage.setItem(CONTENT_STORAGE_KEY, previousLang);
+        lsSet(CONTENT_STORAGE_KEY, previousLang);
       }
     },
     [contentLanguage]
@@ -92,7 +93,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setUiLanguageState(lang);
-    localStorage.setItem(UI_STORAGE_KEY, lang);
+    lsSet(UI_STORAGE_KEY, lang);
   }, []);
 
   return (

@@ -31,7 +31,8 @@
     "unknown": "Unknown",
     "keysCleared": "API keys cleared successfully",
     "databaseReset": "Database reset successfully",
-    "popupBlocked": "Popup blocked. Please allow popups or open this URL manually: {url}"
+    "popupBlocked": "Popup blocked. Please allow popups or open this URL manually: {url}",
+    "done": "Done"
   },
   "home": {
     "brandLine1": "Resume",
@@ -1178,7 +1179,184 @@
       "saveFailed": "Could not save email settings.",
       "invalidPort": "Invalid port number.",
       "togglePasswordVisibility": "Show or hide the app password"
+    },
+    "security": {
+      "title": "Security",
+      "password": {
+        "title": "Password",
+        "current": "Current password",
+        "new": "New password",
+        "code": "Authentication code",
+        "change": "Change password",
+        "changed": "Password changed. Other sessions were signed out."
+      },
+      "twoFa": {
+        "title": "Two-factor authentication",
+        "disabledDesc": "Protect your account with an authenticator app such as Google Authenticator or Authy.",
+        "enable": "Enable 2FA",
+        "scan": "Scan the QR code with your authenticator app, then confirm with the code it shows.",
+        "manualKey": "Can't scan? Enter this key",
+        "verifyCode": "Verification code",
+        "activate": "Activate",
+        "enabledDesc": "Two-factor authentication is enabled on your account.",
+        "recoveryCodes": "Recovery codes",
+        "recoveryRemaining": "{count} unused recovery codes remaining.",
+        "newRecovery": "Generate new recovery codes",
+        "generate": "Generate",
+        "disable": "Disable 2FA",
+        "confirmDisable": "Turn off 2FA",
+        "codesWarning": "Store these somewhere safe — each code works once and they won't be shown again.",
+        "copy": "Copy",
+        "copied": "Copied",
+        "done": "I've saved them",
+        "disabled": "Two-factor authentication is now off.",
+        "clockHint": "Codes refresh every 30 seconds. If codes keep failing, make sure your device clock is set to automatic.",
+        "startOver": "Start over (new QR)"
+      },
+      "sessions": {
+        "title": "Active sessions",
+        "current": "This device",
+        "signOut": "Sign out",
+        "revoke": "Sign out",
+        "empty": "No other active sessions.",
+        "issuedAt": "Signed in {date}",
+        "unknownDevice": "Unknown device"
+      }
+    },
+    "github": {
+      "title": "GitHub Integration",
+      "description": "Connect your GitHub account and configure OAuth application credentials for repository integration.",
+      "connectionTitle": "GitHub Connection",
+      "connectionDesc": "Link your GitHub account to access your repositories and sync data.",
+      "connectedAs": "Connected as @{user}",
+      "disconnected": "Not connected",
+      "disconnect": "Disconnect",
+      "connectOAuth": "Connect with GitHub",
+      "patPlaceholder": "Or paste Personal Access Token (PAT)...",
+      "connectPat": "Connect with PAT",
+      "oauthAppTitle": "GitHub OAuth App",
+      "oauthAppDesc": "Provide custom GitHub OAuth App credentials if you want to run your own OAuth client.",
+      "callbackUrl": "Authorization Callback URL",
+      "clientId": "Client ID",
+      "clientSecret": "Client Secret",
+      "secretSaved": "•••••••• (secret is saved)",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "linkedin": {
+      "title": "LinkedIn Session",
+      "description": "Paste your LinkedIn browser cookies so job searches can use your LinkedIn session. Cookies are encrypted at rest and never shown again.",
+      "configured": "Session configured",
+      "notConfigured": "No session configured",
+      "updatedAt": "Updated {date}",
+      "unlink": "Unlink",
+      "howTo": "Open linkedin.com while signed in, open DevTools → Application → Cookies, and copy the li_at and JSESSIONID values.",
+      "liAtLabel": "li_at cookie",
+      "liAtPlaceholder": "Paste the li_at cookie value",
+      "jsessionidLabel": "JSESSIONID cookie (optional)",
+      "jsessionidPlaceholder": "Paste the JSESSIONID cookie value",
+      "save": "Save session",
+      "saved": "LinkedIn session saved.",
+      "errors": {
+        "liAtRequired": "The li_at cookie is required.",
+        "saveFailed": "Could not save the LinkedIn session. Check the values and try again.",
+        "unlinkFailed": "Could not unlink the LinkedIn session. Try again."
+      }
+    },
+    "emailAccounts": {
+      "title": "Sender Email Accounts",
+      "description": "Configure Microsoft Outlook, Gmail, or custom SMTP accounts to send emails from.",
+      "addAccount": "Add Account",
+      "editAccount": "Edit Account",
+      "deleteAccount": "Delete",
+      "makeDefault": "Set Default",
+      "defaultBadge": "Default",
+      "senderAccountLabel": "Send From",
+      "testConnection": "Test Connection",
+      "testing": "Testing...",
+      "connectionSuccess": "Connection successful!",
+      "connectionFailed": "Connection test failed",
+      "noAccounts": "No sender accounts configured yet.",
+      "provider": "Provider",
+      "emailAddress": "Email Address",
+      "displayName": "Display Name",
+      "password": "Password / App Password",
+      "passwordPlaceholder": "Enter password",
+      "passwordSet": "(unchanged)",
+      "smtpHost": "SMTP Host",
+      "smtpPort": "Port",
+      "saveAccount": "Save Account",
+      "cancel": "Cancel",
+      "outlookHint": "Uses Outlook SMTP (smtp-mail.outlook.com:587) with STARTTLS."
     }
+  },
+  "emailSignature": {
+    "label": "Email Signature (HTML)",
+    "placeholder": "<p><strong>Your Name</strong><br>Title<br><a href=\"https://yoursite.com\">Website</a></p>",
+    "hint": "Optional. Appended to the HTML part of outgoing emails when you send. Plain text clients get a stripped fallback. Leave empty to use the automatic contact line instead.",
+    "preview": "Preview",
+    "tooLong": "Signature is too long (max {count} characters). Shorten it in the HTML tab.",
+    "modes": {
+      "visual": "Visual",
+      "html": "HTML"
+    },
+    "form": {
+      "name": "Full name",
+      "title": "Title",
+      "company": "Company",
+      "phone": "Phone",
+      "email": "Email",
+      "website": "Website",
+      "linkedin": "LinkedIn",
+      "color": "Accent color",
+      "layout": {
+        "label": "Layout",
+        "stacked": "Stacked",
+        "inline": "Inline",
+        "table": "Two-column"
+      },
+      "generate": "Generate",
+      "fromProfile": "Fill from profile",
+      "details": "Contact details",
+      "seedHint": "Identity is filled from your career profile — tweak layout and color.",
+      "regenerateHint": "The preview updates as you type. Fill the fields and switch to HTML if you need fine-grained edits.",
+      "styles": "Text style",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "divider": "Divider line",
+      "usePhoto": "Profile photo",
+      "noPhoto": "Upload a profile photo to use it as your logo.",
+      "tagline": "Tagline",
+      "sections": {
+        "layout": "Layout",
+        "style": "Style",
+        "position": "Position & spacing"
+      },
+      "photoPosition": {
+        "label": "Photo position",
+        "top": "Top",
+        "left": "Left",
+        "right": "Right"
+      },
+      "align": {
+        "label": "Text align",
+        "left": "Left",
+        "center": "Center",
+        "right": "Right"
+      },
+      "nameSize": "Name size",
+      "photoSize": "Photo size",
+      "spacing": {
+        "label": "Spacing",
+        "compact": "Compact",
+        "normal": "Normal",
+        "relaxed": "Relaxed"
+      },
+      "padding": "Outer padding"
+    },
+    "edit": "Edit signature",
+    "title": "Email signature"
   },
   "resumeViewer": {
     "resumeNotFound": "Resume not found",
@@ -1195,6 +1373,7 @@
     "deleteFailedTitle": "Delete Failed",
     "errors": {
       "processingFailed": "We couldn't read your resume. Retry processing, or delete it and upload a different file.",
+      "noProvider": "We couldn't parse this resume because no AI provider is connected. Connect one in Settings, then retry.",
       "stillProcessing": "Your resume is still being processed. Wait a few seconds and refresh the page.",
       "notProcessedYet": "Resume has not been processed yet. Please use the Tailor feature to generate a structured resume.",
       "noDataAvailable": "No resume data available.",
@@ -1485,6 +1664,8 @@
       "editHint": "Click to edit",
       "viewDetails": "View details",
       "address": "Address",
+      "city": "City",
+      "country": "Country",
       "email": "Email this company"
     },
     "size": {
@@ -1510,7 +1691,8 @@
       "interviewing": "Interviewing",
       "negotiating": "Negotiating",
       "won": "Won",
-      "lost": "Lost"
+      "lost": "Lost",
+      "trash": "Trash"
     },
     "form": {
       "addTitle": "Add Company",
@@ -1521,6 +1703,8 @@
       "email": "Email",
       "phone": "Phone",
       "address": "Address",
+      "city": "City",
+      "country": "Country",
       "website": "Website",
       "linkedin": "LinkedIn URL",
       "industry": "Industry",
@@ -1532,6 +1716,10 @@
       "none": "None",
       "validation": "Company name is required.",
       "invalidYear": "Year must be between 1600 and 2100.",
+      "companyDescription": "Description",
+      "companyDescriptionPlaceholder": "What does this company do? We fetch it from the website if left empty.",
+      "descriptionOrWebsite": "Add a description or a website — the website is used to fetch one automatically.",
+      "autoFetchHint": "Empty? We fetch a description from the website once — you can edit it anytime.",
       "failed": "Could not save the company.",
       "save": "Save Changes",
       "submit": "Add Company"
@@ -1554,6 +1742,9 @@
       "clearFilters": "Clear filters",
       "size": "Size",
       "type": "Type",
+      "address": "Address",
+      "city": "City",
+      "country": "Country",
       "groupBy": "Group by",
       "groupNone": "No grouping",
       "groupSize": "Company size",
@@ -1564,6 +1755,7 @@
       "sortDateDesc": "Newest first",
       "sortDateAsc": "Oldest first",
       "status": "Status",
+      "statusNone": "No status",
       "columns": "Columns",
       "import": "Import",
       "export": "Export CSV",
@@ -1657,9 +1849,8 @@
     },
     "bulkEmail": {
       "title": "Bulk Email",
-      "description": "Send personalized AI-generated emails to {count} companies. Each email will be researched and customized.",
+      "description": "Send personalized AI-generated emails to {count} companies. Each email will be customized.",
       "stepConfigure": "Configure",
-      "stepResearch": "Research",
       "stepGenerate": "Generate",
       "stepPreview": "Preview",
       "stepSending": "Sending",
@@ -1667,9 +1858,6 @@
       "instructionLabel": "Additional Instructions",
       "instructionPlaceholder": "e.g., Mention my 5 years of experience, keep it under 100 words",
       "generateAll": "Generate All",
-      "researchingAll": "Researching companies...",
-      "researching": "Researching {company}...",
-      "researchSources": "Sources found: {sources}",
       "generating": "Generating personalized emails...",
       "sendAll": "Send All",
       "edit": "Edit",
@@ -1679,8 +1867,6 @@
       "progress": "{sent} of {total} sent",
       "done": "All emails sent!",
       "close": "Close",
-      "research": "Research",
-      "researchSummary": "Research Summary",
       "regen": "Regenerate",
       "regenTarget": "What to regenerate",
       "regenBoth": "Both",
@@ -1766,7 +1952,7 @@
     "form": {
       "addTitle": "Add Contact",
       "editTitle": "Edit Contact",
-      "description": "Save the details of a person in your professional network.",
+      "description": "Description",
       "name": "Full name",
       "namePlaceholder": "e.g. Jane Doe",
       "company": "Company",
@@ -1783,7 +1969,6 @@
       "save": "Save Changes",
       "submit": "Add Contact",
       "email": "Email",
-      "description": "Description",
       "descriptionPlaceholder": "Optional notes about this contact…",
       "linkedinUrl": "LinkedIn URL",
       "linkedinUrlPlaceholder": "https://linkedin.com/in/…",
@@ -2033,7 +2218,9 @@
     },
     "import": {
       "previewTitle": "Preview Imported Profile",
-      "confirm": "Confirm Import"
+      "confirm": "Confirm Import",
+      "llmNotConfigured": "This action cannot proceed. Please set your LLM provider first.",
+      "goToSettings": "Go to Settings → AI"
     },
     "skills": {
       "title": "Skills",
@@ -2253,7 +2440,6 @@
       },
       "attachments": "Attachments",
       "uploadAttachment": "Upload file",
-      "selectAll": "Select all",
       "selected": "{count} selected",
       "bulkDelete": "Delete {count}"
     },
@@ -2404,6 +2590,186 @@
       "info": "Info",
       "audit": "Audit",
       "stats": "Stats"
+    }
+  },
+  "onboarding": {
+    "stepOf": "Step {current} of {total}",
+    "skip": "Skip setup",
+    "welcome": {
+      "kicker": "Get started",
+      "title": "Welcome to Taylor",
+      "description": "Import your CV or LinkedIn profile to build your master resume and complete your profile in one go — or enter your details manually.",
+      "saveContinue": "Save & continue",
+      "skipStep": "Skip this step",
+      "cv": {
+        "kicker": "CV file",
+        "title": "Import your CV",
+        "description": "Upload a PDF, DOC, or DOCX resume. Taylor parses it and completes your profile and master resume.",
+        "action": "Upload CV"
+      },
+      "linkedin": {
+        "kicker": "LinkedIn",
+        "title": "Import from LinkedIn",
+        "description": "Open your LinkedIn profile → More (…) → Save to PDF, then upload the exported PDF here.",
+        "action": "Upload LinkedIn PDF"
+      },
+      "llmNotice": "Upload your file first — you'll connect an AI provider next, and your CV is parsed automatically once it's connected.",
+      "manualLink": "or fill your profile manually",
+      "importedBanner": "CV imported — your profile has been completed. Review the details below."
+    },
+    "llm": {
+      "kicker": "AI provider",
+      "title": "Connect your LLM provider",
+      "description": "Taylor uses your model to tailor resumes and answer questions. Keys are stored encrypted on this machine only.",
+      "test": "Test connection",
+      "testOk": "Connection working",
+      "testFailed": "Connection failed",
+      "saveContinue": "Save & continue",
+      "keyRequired": "This provider requires an API key.",
+      "baseUrlRequired": "{provider} requires a base URL.",
+      "saveFailed": "Could not save the provider settings.",
+      "parseRetryFailed": "Provider saved, but CV parsing failed. Check your API key and test the connection, then save again.",
+      "parsePendingNotice": "Your CV is saved — it will be parsed as soon as you connect your provider."
+    },
+    "resume": {
+      "kicker": "Master resume",
+      "title": "Create your first master resume",
+      "description": "Everything Taylor writes is tailored from your master resume. Your profile and skills are seeded from it automatically.",
+      "seedHint": "Fields found in an uploaded resume replace what you entered in the previous step.",
+      "already": "Master resume ready — your profile and skills were seeded from it.",
+      "uploaded": "Resume uploaded — your profile and skills were seeded.",
+      "continue": "Continue"
+    },
+    "integrations": {
+      "kicker": "Optional connections",
+      "title": "Connect Gmail & GitHub",
+      "description": "Both are optional — connect them now or skip and finish setup.",
+      "gmailTitle": "Gmail",
+      "gmailDescription": "Send outreach emails and read replies from your inbox. Uses a Gmail app password — never your account password.",
+      "gmailSave": "Save Gmail",
+      "gmailSaved": "Saved",
+      "gmailEmailRequired": "Enter your Gmail address.",
+      "githubTitle": "GitHub",
+      "githubDescription": "Import your repositories into Profile → Projects.",
+      "githubConnected": "Connected",
+      "githubImported": "Repositories imported.",
+      "finish": "Finish setup"
+    },
+    "done": {
+      "kicker": "All set",
+      "title": "Setup complete",
+      "description": "You're ready to tailor resumes. Change anything later from Settings.",
+      "profile": "About you",
+      "llm": "AI provider",
+      "resume": "Master resume",
+      "gmail": "Gmail",
+      "github": "GitHub",
+      "configured": "Configured",
+      "skipped": "Skipped",
+      "goDashboard": "Go to Dashboard"
+    },
+    "settings": {
+      "runAgain": "Run setup again",
+      "runAgainHint": "Replay the guided setup: provider, master resume, and connections."
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Welcome back — sign in to continue.",
+      "lastUsed": "Last used",
+      "identifier": "Email or username",
+      "identifierPlaceholder": "you@example.com",
+      "password": "Password",
+      "submit": "Sign in",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Create one",
+      "or": "or",
+      "continueWithGoogle": "Continue with Google",
+      "invalidCredentials": "Invalid credentials",
+      "togglePasswordVisibility": "Show or hide password",
+      "googleNotConfigured": "Google sign-in isn't set up on this server yet.",
+      "needsVerification": "Verify your email address before signing in.",
+      "continueWithGithub": "Continue with GitHub",
+      "continueWithLinkedin": "Continue with LinkedIn",
+      "githubNotConfigured": "GitHub sign-in isn't set up on this server yet.",
+      "linkedinNotConfigured": "LinkedIn sign-in isn't set up on this server yet."
+    },
+    "register": {
+      "title": "Create your account",
+      "subtitle": "Track and tailor your applications with Taylor.",
+      "email": "Email",
+      "username": "Username",
+      "usernameHint": "3–32 characters: lowercase letters, numbers and underscores",
+      "password": "Password",
+      "passwordHint": "At least 12 characters",
+      "confirmPassword": "Confirm password",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "conflict": "An account with that email or username already exists",
+      "passwordMismatch": "Passwords do not match",
+      "verificationTitle": "Check your email",
+      "verificationBody": "We sent a verification link to {email}. Open it to activate your account.",
+      "backToLogin": "Back to sign in"
+    },
+    "resend": {
+      "button": "Resend email",
+      "sent": "If that address is unverified, a new email is on its way."
+    },
+    "verifyEmail": {
+      "title": "Email verification",
+      "verifying": "Verifying your email address…",
+      "successTitle": "Email verified",
+      "successBody": "Your account is active — you can sign in now.",
+      "signIn": "Sign in",
+      "invalid": "This verification link is invalid or has expired.",
+      "missing": "This verification link is incomplete.",
+      "failed": "Verification failed — please try again."
+    },
+    "twoFa": {
+      "title": "Two-factor authentication",
+      "subtitle": "Enter the 6-digit code from your authenticator app, or a recovery code.",
+      "code": "Code",
+      "codePlaceholder": "123456",
+      "submit": "Verify",
+      "invalidCode": "Invalid authentication code",
+      "backToLogin": "Back to sign in"
+    },
+    "errors": {
+      "rateLimited": "Too many attempts — please wait a moment and try again.",
+      "generic": "Something went wrong. Please try again.",
+      "network": "Could not reach the server.",
+      "invalidCredentials": "Invalid credentials"
+    },
+    "session": {
+      "signOut": "Sign out"
+    },
+    "brand": {
+      "headline": "Every application, tracked from draft to reply.",
+      "body": "Upload a master resume, tailor it to each role, and keep companies, contacts and interviews moving.",
+      "note": "Runs locally — your data stays on this machine."
+    },
+    "google": {
+      "invalid_state": "Google sign-in couldn't be verified. Please try again.",
+      "exchange_failed": "Google sign-in failed. Please try again.",
+      "no_email": "That Google account has no email address.",
+      "link_required": "No account matches this Google email. Sign in with your password first.",
+      "provision_failed": "Couldn't set up your account from Google. Please try again."
+    },
+    "github": {
+      "invalid_state": "GitHub sign-in couldn't be verified. Please try again.",
+      "exchange_failed": "GitHub sign-in failed. Please try again.",
+      "no_email": "That GitHub account has no email address.",
+      "link_required": "No account matches this GitHub email. Sign in with your password first.",
+      "provision_failed": "Couldn't set up your account from GitHub. Please try again."
+    },
+    "linkedin": {
+      "invalid_state": "LinkedIn sign-in couldn't be verified. Please try again.",
+      "exchange_failed": "LinkedIn sign-in failed. Please try again.",
+      "no_email": "That LinkedIn account has no email address.",
+      "link_required": "No account matches this LinkedIn email. Sign in with your password first.",
+      "provision_failed": "Couldn't set up your account from LinkedIn. Please try again."
     }
   }
 }

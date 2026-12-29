@@ -15,6 +15,7 @@ import {
 } from '@/lib/api';
 import { LivePreview } from './live-preview';
 import { QuestionCard } from './question-card';
+import { lsGet, lsRemove, lsSet } from '@/lib/storage';
 
 const DRAFT_STORAGE_KEY = 'resume_wizard_draft';
 const MASTER_RESUME_KEY = 'master_resume_id';
@@ -118,7 +119,7 @@ function firstGapSection(data: ResumeWizardState['resume_data']): ResumeWizardSe
 /** Validate a saved draft against the current shape; fall back to a fresh state. */
 function readSavedDraft(): ResumeWizardState | null {
   try {
-    const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
+    const saved = lsGet(DRAFT_STORAGE_KEY);
     if (!saved) return null;
     const parsed = JSON.parse(saved) as unknown;
     if (!isRecord(parsed)) return null;
@@ -192,7 +193,7 @@ export function ResumeWizardPage() {
   useEffect(() => {
     if (!isLoaded || state.step === 'complete') return;
     try {
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(state));
+      lsSet(DRAFT_STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Draft persistence is a best-effort nicety; never let a quota/serialization
       // error (e.g. a large history) crash the wizard.
@@ -250,8 +251,8 @@ export function ResumeWizardPage() {
       if (!response.resume_id) {
         throw new Error('Finalize returned no resume id');
       }
-      localStorage.setItem(MASTER_RESUME_KEY, response.resume_id);
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      lsSet(MASTER_RESUME_KEY, response.resume_id);
+      lsRemove(DRAFT_STORAGE_KEY);
       incrementResumes();
       setHasMasterResume(true);
       setState((current) => ({ ...current, step: 'complete' }));

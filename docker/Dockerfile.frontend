@@ -1,0 +1,62 @@
+# Resume Matcher — frontend (Next.js standalone) image
+# Build args matter: next.config rewrites + NEXT_PUBLIC_* are inlined at
+# build time (routes-manifest / client bundles), so the backend origin for
+# the API proxy must be known when `npm run build` runs.
+
+# ============================================
+# Stage 1: Build
+# ============================================
+FROM node:22-bookworm AS builder
+
+# Internal origin for the /api rewrite proxy. Browsers never resolve this —
+# they always talk to the Next server, which proxies to BACKEND_ORIGIN.
+ARG BACKEND_ORIGIN=http://backend:8000
+# Shared request timeout — must equal the backend's REQUEST_TIMEOUT_SECONDS x1000.
+ARG NEXT_PUBLIC_REQUEST_TIMEOUT_MS=240000
+# Empty => chat SSE uses a relative /api/v1/... URL (same-origin, cookies flow,
+# proxied by the rewrite above). Never bake an http://backend:... value here —
+# that URL is only resolvable inside the compose network.
+ARG NEXT_PUBLIC_BACKEND_URL=
+
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    BACKEND_ORIGIN=${BACKEND_ORIGIN} \
+    NEXT_PUBLIC_REQUEST_TIMEOUT_MS=${NEXT_PUBLIC_REQUEST_TIMEOUT_MS} \
+    NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL}
+
+WORKDIR /app/frontend
+
+COPY apps/frontend/package.json apps/frontend/package-lock.json ./
+RUN npm ci
+
+COPY apps/frontend/ ./
+RUN npm run build
+
+# ============================================
+# Stage 2: Runtime
+# ============================================
+FROM node:22-bookworm-slim
+
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+WORKDIR /app/frontend
+
+COPY --from=builder /app/frontend/.next/standalone ./
+COPY --from=builder /app/frontend/.next/static ./.next/static
+COPY --from=builder /app/frontend/public ./public
+
+# Resolve AUTH_* secrets from Docker secret files (*_FILE convention) before
+# handing over to the Next server — the same behavior the backend implements
+# in Python (app/config.py::_load_file_secrets).
+COPY docker/frontend-entry.sh /app/frontend/entry.sh
+RUN sed -i 's/\r$//' /app/frontend/entry.sh && chmod +x /app/frontend/entry.sh
+
+EXPOSE 3000
+
+# Through the /api rewrite — verifies proxy + backend in one shot.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=6 \
+    CMD node -e "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+ENTRYPOINT ["/app/frontend/entry.sh"]

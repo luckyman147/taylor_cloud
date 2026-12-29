@@ -9,11 +9,13 @@ import type {
 import { getSortedSections } from '@/lib/utils/section-helpers';
 import { formatDateRange } from '@/lib/utils';
 import {
+  type AvatarSettings,
   type EducationSettings,
   type ListSeparator,
   type SkillsLayoutMode,
   type WorkExperienceSettings,
 } from '@/lib/types/template-settings';
+import { AvatarImage } from './avatar-image';
 import { arrangeEducationEntry, arrangeWorkEntry, workEntryMeta } from './entry-arrange';
 import { DescriptionList } from './description-list';
 import { ResumeSkillsContent, type SkillGroup } from './resume-skills';
@@ -28,6 +30,7 @@ interface ResumeLatexProps {
   listSeparator?: ListSeparator;
   workExperienceSettings?: WorkExperienceSettings;
   educationSettings?: EducationSettings;
+  avatarSettings?: AvatarSettings;
 }
 
 /**
@@ -50,6 +53,7 @@ export const ResumeLatex: React.FC<ResumeLatexProps> = ({
   listSeparator = ',',
   workExperienceSettings = { showBy: 'position', datesBy: 'position', locationBy: 'company' },
   educationSettings = { showBy: 'institution', layout: 'stacked' },
+  avatarSettings = { show: false, shape: 'circle', size: 'medium', border: 0, position: 'left', infoGap: 3 },
 }) => {
   const { personalInfo, summary, workExperience, education, personalProjects, additional } = data;
 
@@ -372,7 +376,10 @@ export const ResumeLatex: React.FC<ResumeLatexProps> = ({
   return (
     <div className={styles.container}>
       {personalInfo && (
-        <header className={baseStyles['resume-header']}>
+        <header className={`${baseStyles['resume-header']} ${avatarSettings?.show && data.personalInfo?.avatar ? baseStyles['resume-header-with-avatar'] : ''}`}>
+          {/* Avatar */}
+          <AvatarImage src={data.personalInfo?.avatar || ''} alt={data.personalInfo?.name} settings={avatarSettings} />
+          <div className={baseStyles['resume-avatar-info']}>
           {personalInfo.name && <h1 className={`${styles.name} mb-1`}>{personalInfo.name}</h1>}
           {personalInfo.title && (
             <div className={`${styles.tagline} mb-1`}>{personalInfo.title}</div>
@@ -389,6 +396,7 @@ export const ResumeLatex: React.FC<ResumeLatexProps> = ({
               ))}
             </div>
           )}
+          </div>
         </header>
       )}
 

@@ -31,6 +31,8 @@ export interface EmailConfig {
   sender_name: string;
   use_tls: boolean;
   has_password: boolean;
+  /** Mirrors career profile `email_signature` (HTML, sanitized server-side). */
+  email_signature?: string;
 }
 
 export interface EmailConfigUpdate {
@@ -40,6 +42,8 @@ export interface EmailConfigUpdate {
   sender_name?: string;
   use_tls?: boolean;
   password?: string;
+  /** None/undefined = leave unchanged; empty string = clear. */
+  email_signature?: string;
 }
 
 export async function fetchEmailConfig(): Promise<EmailConfig> {
@@ -75,6 +79,8 @@ export interface GenerateOutreachEmailRequest {
 export interface GenerateOutreachEmailResponse {
   subject: string;
   body: string;
+  /** True when a custom HTML signature will be applied on send. */
+  uses_html_signature?: boolean;
 }
 
 export async function generateOutreachEmail(
@@ -119,3 +125,5 @@ export async function sendCompanyEmail(form: FormData): Promise<SendEmailRespons
   });
   return asJson<SendEmailResponse>(res, 'Failed to send email');
 }
+
+export * from './email';

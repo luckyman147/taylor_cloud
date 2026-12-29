@@ -1,5 +1,6 @@
 """LiteLLM wrapper for multi-provider AI support."""
 
+import asyncio
 import json
 import logging
 import re
@@ -12,6 +13,7 @@ from litellm import Router
 from litellm.router import RetryPolicy
 from pydantic import BaseModel
 
+from app.auth.context import get_user_id
 from app.config import load_config_file, save_config_file, settings
 
 LITELLM_LOGGER_NAMES = ("LiteLLM", "LiteLLM Router", "LiteLLM Proxy")
@@ -94,6 +96,148 @@ MAX_JSON_CONTENT_SIZE = 1024 * 1024  # 1MB
 # output limits. Callers should use get_safe_max_tokens() so this is
 # automatically clamped to the model's actual capacity.
 DEFAULT_JSON_MAX_TOKENS = 8192
+
+# ---------------------------------------------------------------------------
+# Global concurrency limiter (rate-limit protection)
+# ---------------------------------------------------------------------------
+# Caps simultaneous in-flight upstream calls. Bursts (asyncio.gather over
+# rerank batches, confirm/regenerate fan-out, multiple SSE steps) otherwise
+# stampede into the provider's per-minute RPM/TPM limit and earn a 429 storm.
+# Requests beyond the cap queue FIFO; the slot is held across the Router's
+# internal retries so a backoff does not let a fresh burst start.
+LLM_MAX_CONCURRENCY = 3
+_llm_semaphore = asyncio.Semaphore(LLM_MAX_CONCURRENCY)
+
+# ---------------------------------------------------------------------------
+# Per-call token usage accounting (observability)
+# ---------------------------------------------------------------------------
+_usage_lock = threading.Lock()
+_usage_stats: dict[str, dict[str, int]] = {}
+_USAGE_TAG_UNSET = "unattributed"
+
+
+def _usage_tag(metadata: dict[str, Any] | None, fallback: str) -> str:
+    """Derive a stable low-cardinality tag for usage accounting."""
+    if metadata:
+        trace = metadata.get("trace_name")
+        if isinstance(trace, str) and trace:
+            return trace
+        tags = metadata.get("tags")
+        if isinstance(tags, list) and tags and isinstance(tags[0], str):
+            return tags[0]
+    return fallback or _USAGE_TAG_UNSET
+
+
+def record_llm_usage(response: Any, tag: str) -> None:
+    """Accumulate prompt/completion token usage from a LiteLLM response.
+
+    Best-effort: a response without a ``usage`` block is silently ignored.
+    """
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return
+    prompt = int(getattr(usage, "prompt_tokens", 0) or 0)
+    completion = int(getattr(usage, "completion_tokens", 0) or 0)
+    with _usage_lock:
+        bucket = _usage_stats.setdefault(
+            tag, {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
+        )
+        bucket["calls"] += 1
+        bucket["prompt_tokens"] += prompt
+        bucket["completion_tokens"] += completion
+    logging.debug(
+        "LLM usage [%s]: prompt=%d completion=%d (cumulative: %d calls)",
+        tag, prompt, completion, _usage_stats[tag]["calls"],
+    )
+
+
+def get_llm_usage() -> dict[str, dict[str, int]]:
+    """Return a copy of the in-memory per-tag LLM token usage counters."""
+    with _usage_lock:
+        return {tag: dict(v) for tag, v in _usage_stats.items()}
+
+
+def reset_llm_usage() -> None:
+    """Clear the in-memory usage counters (used by tests)."""
+    with _usage_lock:
+        _usage_stats.clear()
+
+
+def rate_limit_wait(error: Exception, default: float = 15.0) -> float | None:
+    """Seconds to wait before ONE extra attempt after a rate-limit error.
+
+    Returns ``None`` when the error is not rate-limit related, so callers
+    skip their fallback retry. Honours a ``Retry-After`` header when the
+    provider surfaced one, otherwise falls back to ``default``.
+
+    The Router already retries 429s internally (with its own backoff), so
+    this exists only for callers that want one deliberate extra attempt
+    after a per-minute quota window rolls over — not for hammering.
+    """
+    err = str(error).lower()
+    if not ("429" in err or "rate limit" in err or "ratelimit" in err or "quota" in err):
+        return None
+    wait = _retry_after_seconds(error)
+    if wait is not None:
+        return min(max(wait, 1.0), 120.0)
+    return default
+
+
+def _retry_after_seconds(error: Exception) -> float | None:
+    """Extract a Retry-After delay from an exception, if present."""
+    response = getattr(error, "response", None)
+    headers = getattr(response, "headers", None)
+    if headers is None:
+        return None
+    try:
+        raw = headers.get("retry-after") or headers.get("Retry-After")
+    except Exception:
+        return None
+    if raw is None:
+        return None
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        # HTTP-date form — approximate with the delta to now.
+        try:
+            from email.utils import parsedate_to_datetime
+            import datetime as _dt
+
+            target = parsedate_to_datetime(str(raw))
+            delta = (target - _dt.datetime.now(_dt.timezone.utc)).total_seconds()
+            return max(delta, 1.0)
+        except Exception:
+            return None
+
+
+# Provider statuses that mean "the upstream is unhappy, retrying later could
+# work" — rate limits (429), timeouts (408), and 5xx upstream failures.
+_TRANSIENT_STATUS_CODES = frozenset({408, 429, 500, 502, 503, 504})
+
+
+def is_transient_llm_error(exc: BaseException) -> bool:
+    """True when an LLM failure is worth a client-facing HTTP 503.
+
+    Walks the ``__cause__``/``__context__`` chain so both raw litellm
+    exceptions (``complete_json`` re-raises them untouched) and
+    ``complete()``'s ``ValueError`` wrapper (raised ``from e``) classify
+    correctly. Application-level errors (validation, prompts, DB) return
+    ``False`` so callers map them to a plain generic 500.
+
+    Callers should re-raise their own ``HTTPException``s before consulting
+    this (an ``HTTPException`` carries a ``status_code`` too).
+    """
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        status = getattr(current, "status_code", None)
+        if isinstance(status, int) and status in _TRANSIENT_STATUS_CODES:
+            return True
+        if isinstance(current, litellm.APIConnectionError):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 
 class LLMConfig(BaseModel):
@@ -496,6 +640,28 @@ def get_llm_config() -> LLMConfig:
     )
 
 
+def is_llm_configured(config: LLMConfig | None = None) -> bool:
+    """Check if an LLM provider and model are fully configured and ready to use.
+
+    Returns True if:
+      1. provider is non-empty
+      2. model is non-empty and non-whitespace
+      3. for non-local providers (not ollama/openai_compatible), api_key is non-empty
+    """
+    try:
+        if config is None:
+            config = get_llm_config()
+        if not config.provider or not str(config.provider).strip():
+            return False
+        if not config.model or not str(config.model).strip():
+            return False
+        if config.provider in ("ollama", "openai_compatible"):
+            return True
+        return bool(config.api_key and str(config.api_key).strip())
+    except Exception:
+        return False
+
+
 def get_model_name(config: LLMConfig) -> str:
     """Convert provider/model to LiteLLM format.
 
@@ -561,8 +727,12 @@ def get_model_name(config: LLMConfig) -> str:
 # Router — centralises transport retries, cooldowns, and error-type policies
 # ---------------------------------------------------------------------------
 
-_router: Router | None = None
-_router_config_key: str = ""
+# One live Router per identity (auth plan §7): the key is the resolved
+# user id (``""`` = anonymous / auth-disabled → the legacy single slot),
+# the value that user's config fingerprint. Each user's slot is replaced
+# when *their* config changes, so the dict is bounded by active-user count.
+_routers: dict[str, Router] = {}
+_router_config_keys: dict[str, str] = {}
 _router_lock = threading.Lock()
 
 
@@ -593,6 +763,14 @@ def _build_router(config: LLMConfig) -> Router:
     if api_version:
         litellm_params["api_version"] = api_version
 
+    # Optional client-side RPM pacing (LLM_RPM > 0): the Router enforces a
+    # per-minute request cap locally via its pre-call check instead of
+    # letting bursts earn an upstream 429. Pre-call checks also filter out
+    # context-window-infeasible deployments.
+    rpm = getattr(settings, "llm_rpm", 0) or 0
+    if rpm > 0:
+        litellm_params["rpm"] = rpm
+
     return Router(
         model_list=[
             {
@@ -601,6 +779,12 @@ def _build_router(config: LLMConfig) -> Router:
             }
         ],
         num_retries=3,
+        # Space retry attempts ~8s apart (litellm's MAX_RETRY_DELAY caps the
+        # wait at 8s). The default 0.5/1/2s backoff fires all attempts inside
+        # ~4s, which can't ride out a Gemini "high demand" 503 spike — by far
+        # the most common failure we see. A provider-supplied Retry-After
+        # header still takes precedence inside litellm's backoff calculation.
+        retry_after=8,
         retry_policy=RetryPolicy(
             AuthenticationErrorRetries=0,
             BadRequestErrorRetries=0,
@@ -613,27 +797,29 @@ def _build_router(config: LLMConfig) -> Router:
         # cooldowns would blackout the backend on transient failures.
         # Re-enable when a fallback deployment is added.
         disable_cooldowns=True,
+        enable_pre_call_checks=rpm > 0,
     )
 
 
 def get_router(config: LLMConfig | None = None) -> tuple[Router, LLMConfig]:
-    """Get or rebuild the LiteLLM Router.
+    """Get or rebuild the LiteLLM Router for the calling identity.
 
-    The Router is cached and only rebuilt when the underlying config changes.
-    Returns the Router and the config it was built from.
+    Routers are cached per user id (``""`` = anonymous / auth-disabled) and
+    only rebuilt when that identity's underlying config changes. Returns
+    the Router and the config it was built from.
     """
-    global _router, _router_config_key
-
     if config is None:
         config = get_llm_config()
 
+    uid = get_user_id() or ""
     key = _config_fingerprint(config)
     with _router_lock:
-        if _router is None or _router_config_key != key:
-            _router = _build_router(config)
-            _router_config_key = key
+        router = _routers.get(uid)
+        if router is None or _router_config_keys.get(uid) != key:
+            router = _build_router(config)
+            _routers[uid] = router
+            _router_config_keys[uid] = key
             logging.info("LiteLLM Router rebuilt for %s/%s", config.provider, config.model)
-        router = _router
 
     return router, config
 
@@ -681,7 +867,9 @@ async def check_llm_health(
         if config.reasoning_effort:
             kwargs["reasoning_effort"] = config.reasoning_effort
 
-        response = await litellm.acompletion(**kwargs)
+        async with _llm_semaphore:
+            response = await litellm.acompletion(**kwargs)
+        record_llm_usage(response, "health_probe")
         content = _extract_choice_text(response.choices[0])
         if not content:
             # LLM-003: Empty response (even after reasoning_content / thinking
@@ -797,7 +985,9 @@ async def complete(
         if metadata:
             kwargs["metadata"] = metadata
 
-        response = await router.acompletion(**kwargs)
+        async with _llm_semaphore:
+            response = await router.acompletion(**kwargs)
+        record_llm_usage(response, _usage_tag(metadata, "complete"))
 
         content = _extract_choice_text(response.choices[0])
         if not content:
@@ -1324,7 +1514,9 @@ async def complete_json(
             if use_json_mode and not json_mode_failed:
                 kwargs["response_format"] = {"type": "json_object"}
 
-            response = await router.acompletion(**kwargs)
+            async with _llm_semaphore:
+                response = await router.acompletion(**kwargs)
+            record_llm_usage(response, _usage_tag(metadata, schema_type))
             content = _extract_choice_text(response.choices[0])
 
             if not content:

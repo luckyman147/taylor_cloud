@@ -1,11 +1,12 @@
-"""SQLAlchemy (SQLite) data layer for Resume Matcher.
+"""SQLAlchemy (PostgreSQL) data layer for Resume Matcher.
 
 This is a behavior-preserving replacement for the original TinyDB wrapper. The
 ``Database`` facade keeps the same method names/signatures and returns **plain
 dicts** (never ORM rows), so the ~50 call sites only needed ``await`` added.
 
-Two engines back one SQLite file:
-- an **async** engine (``aiosqlite``) for the document tables and applications;
+Two engines back one PostgreSQL database (``DATABASE_URL``):
+- an **async** engine (``postgresql+psycopg``) for the document tables and
+  applications;
 - a **sync** engine for the encrypted ``api_keys`` table, which is read on the
   synchronous LLM hot path (``get_llm_config`` → ``resolve_api_key``).
 """
@@ -15,21 +16,26 @@ import hashlib
 import json
 import logging
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
 from app.db_engine import init_models_sync, make_async_engine, make_sync_engine
+import app.db_scoping  # noqa: F401  — registers the §6.1 do_orm_execute scoping listener
+from app.auth.context import get_user_id
+from app.db_scoping import SCOPED_MODELS
 from app.models import (
     ApiKey,
     Application,
+    AuthEvent,
+    AuthState,
     CareerAchievement,
     CareerCertification,
     CareerEducation,
@@ -42,13 +48,22 @@ from app.models import (
     ChatMemory,
     ChatMessage,
     ChatThread,
+    Identity,
     Improvement,
     Job,
+    LinkedInSession,
     PendingAction,
     PracticeSession,
+    RecoveryCode,
+    RefreshToken,
     Resume,
     SentEmail,
+    EmailAccount,
     SkillResource,
+    User,
+    UserKey,
+    UserSession,
+    UserSetting,
 )
 
 logger = logging.getLogger(__name__)
@@ -74,6 +89,10 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+# Sentinel for "field not provided" in update_user (None means "clear it").
+_UNSET = object()
+
+
 class Database:
     """Async SQLAlchemy facade for resume matcher data."""
 
@@ -82,9 +101,8 @@ class Database:
     # storage-level backstop).
     _master_resume_lock = asyncio.Lock()
 
-    def __init__(self, db_path: Path | None = None):
-        self.db_path = db_path or settings.sqlite_path
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+    def __init__(self, database_url: str | None = None):
+        self.database_url = database_url or settings.database_url
         self._async_engine = None
         self._async_session_factory: async_sessionmaker[AsyncSession] | None = None
         self._sync_engine = None
@@ -98,14 +116,14 @@ class Database:
 
         Tables are created via the **sync** engine so both the sync (api_keys)
         and async (docs) paths see them immediately, without needing an event
-        loop. Both engines point at the same file.
+        loop. Both engines point at the same PostgreSQL database.
         """
         if self._initialized:
             return
-        self._sync_engine = make_sync_engine(self.db_path)
+        self._sync_engine = make_sync_engine(self.database_url)
         self._sync_session_factory = sessionmaker(self._sync_engine, expire_on_commit=False)
         init_models_sync(self._sync_engine)
-        self._async_engine = make_async_engine(self.db_path)
+        self._async_engine = make_async_engine(self.database_url)
         self._async_session_factory = async_sessionmaker(
             self._async_engine, expire_on_commit=False
         )
@@ -141,6 +159,7 @@ class Database:
     def _resume_to_dict(row: Resume) -> dict[str, Any]:
         doc: dict[str, Any] = {
             "resume_id": row.resume_id,
+            "user_id": row.user_id,
             "content": row.content,
             "content_type": row.content_type,
             "filename": row.filename,
@@ -217,6 +236,8 @@ class Database:
             "email": row.email,
             "phone": row.phone,
             "address": row.address,
+            "city": row.city,
+            "country": row.country,
             "website": row.website,
             "company_size": row.company_size,
             "company_type": row.company_type,
@@ -224,6 +245,7 @@ class Database:
             "industry": row.industry,
             "status": row.status,
             "year_founded": row.year_founded,
+            "description": row.description,
             "created_at": row.created_at,
             "updated_at": row.updated_at,
         }
@@ -307,6 +329,7 @@ class Database:
             "source_resume_id": row.source_resume_id,
             "source_resume_title": row.source_resume_title,
             "avatar": row.avatar,
+            "email_signature": row.email_signature,
             "created_at": row.created_at,
             "updated_at": row.updated_at,
         }
@@ -315,6 +338,7 @@ class Database:
     def _career_skill_to_dict(row: CareerSkill) -> dict[str, Any]:
         return {
             "skill_id": row.skill_id,
+            "user_id": row.user_id,
             "name": row.name,
             "category": row.category,
             "proficiency": row.proficiency,
@@ -390,6 +414,7 @@ class Database:
     def _scraped_job_to_dict(self, row: Any) -> dict[str, Any]:
         return {
             "job_id": row.job_id,
+            "user_id": row.user_id,
             "search_id": row.search_id,
             "resume_id": row.resume_id,
             "title": row.title,
@@ -977,6 +1002,8 @@ class Database:
         email: str | None = None,
         phone: str | None = None,
         address: str | None = None,
+        city: str | None = None,
+        country: str | None = None,
         website: str | None = None,
         company_size: str | None = None,
         company_type: str | None = None,
@@ -984,6 +1011,7 @@ class Database:
         industry: str | None = None,
         status: str | None = None,
         year_founded: int | None = None,
+        description: str | None = None,
     ) -> dict[str, Any]:
         """Create a company, deduped on name (case-insensitive).
 
@@ -1006,6 +1034,8 @@ class Database:
                 email=email,
                 phone=phone,
                 address=address,
+                city=city,
+                country=country,
                 website=website,
                 company_size=company_size,
                 company_type=company_type,
@@ -1013,6 +1043,7 @@ class Database:
                 industry=industry,
                 status=status,
                 year_founded=year_founded,
+                description=description,
                 created_at=now,
                 updated_at=now,
             )
@@ -1080,6 +1111,8 @@ class Database:
                 "email",
                 "phone",
                 "address",
+                "city",
+                "country",
                 "website",
                 "company_size",
                 "company_type",
@@ -1087,6 +1120,7 @@ class Database:
                 "industry",
                 "status",
                 "year_founded",
+                "description",
             ):
                 if key in updates:
                     setattr(row, key, updates[key])
@@ -1329,6 +1363,122 @@ class Database:
             result = await session.execute(stmt)
             return [self._sent_email_to_dict(row) for row in result.scalars().all()]
 
+    def _email_account_to_dict(self, row: EmailAccount, include_secrets: bool = False) -> dict[str, Any]:
+        data = {
+            "account_id": row.account_id,
+            "user_id": row.user_id,
+            "provider": row.provider,
+            "email": row.email,
+            "display_name": row.display_name,
+            "is_default": row.is_default,
+            "smtp_host": row.smtp_host,
+            "smtp_port": row.smtp_port,
+            "use_tls": row.use_tls,
+            "has_password": bool(row.encrypted_password),
+            "has_oauth": bool(row.encrypted_access_token or row.encrypted_refresh_token),
+            "email_signature": row.email_signature,
+            "created_at": row.created_at,
+            "updated_at": row.updated_at,
+        }
+        if include_secrets:
+            data["encrypted_password"] = row.encrypted_password
+            data["encrypted_access_token"] = row.encrypted_access_token
+            data["encrypted_refresh_token"] = row.encrypted_refresh_token
+            data["encrypted_client_secret"] = row.encrypted_client_secret
+            data["token_expiry"] = row.token_expiry
+            data["oauth_client_id"] = row.oauth_client_id
+        return data
+
+    async def list_email_accounts(self) -> list[dict[str, Any]]:
+        async with self._session() as session:
+            stmt = select(EmailAccount).order_by(EmailAccount.is_default.desc(), EmailAccount.created_at.asc())
+            result = await session.execute(stmt)
+            return [self._email_account_to_dict(row) for row in result.scalars().all()]
+
+    async def get_email_account(self, account_id: str, include_secrets: bool = False) -> dict[str, Any] | None:
+        async with self._session() as session:
+            stmt = select(EmailAccount).where(EmailAccount.account_id == account_id)
+            result = await session.execute(stmt)
+            row = result.scalar_one_or_none()
+            return self._email_account_to_dict(row, include_secrets=include_secrets) if row else None
+
+    async def get_default_email_account(self, include_secrets: bool = False) -> dict[str, Any] | None:
+        async with self._session() as session:
+            stmt = select(EmailAccount).where(EmailAccount.is_default.is_(True)).limit(1)
+            result = await session.execute(stmt)
+            row = result.scalar_one_or_none()
+            if not row:
+                stmt_first = select(EmailAccount).order_by(EmailAccount.created_at.asc()).limit(1)
+                result_first = await session.execute(stmt_first)
+                row = result_first.scalar_one_or_none()
+            return self._email_account_to_dict(row, include_secrets=include_secrets) if row else None
+
+    async def create_email_account(self, data: dict[str, Any]) -> dict[str, Any]:
+        account_id = data.get("account_id") or str(uuid4())
+        now = _now()
+        async with self._session() as session:
+            if data.get("is_default"):
+                await session.execute(
+                    update(EmailAccount).values(is_default=False)
+                )
+            row = EmailAccount(
+                account_id=account_id,
+                provider=data.get("provider", "smtp"),
+                email=data.get("email", ""),
+                display_name=data.get("display_name", ""),
+                is_default=bool(data.get("is_default", False)),
+                smtp_host=data.get("smtp_host"),
+                smtp_port=int(data.get("smtp_port", 587)),
+                use_tls=bool(data.get("use_tls", True)),
+                encrypted_password=data.get("encrypted_password"),
+                encrypted_access_token=data.get("encrypted_access_token"),
+                encrypted_refresh_token=data.get("encrypted_refresh_token"),
+                token_expiry=data.get("token_expiry"),
+                oauth_client_id=data.get("oauth_client_id"),
+                encrypted_client_secret=data.get("encrypted_client_secret"),
+                email_signature=data.get("email_signature"),
+                created_at=now,
+                updated_at=now,
+            )
+            session.add(row)
+            await session.commit()
+            return self._email_account_to_dict(row)
+
+    async def update_email_account(self, account_id: str, data: dict[str, Any]) -> dict[str, Any] | None:
+        async with self._session() as session:
+            if data.get("is_default"):
+                await session.execute(
+                    update(EmailAccount).where(EmailAccount.account_id != account_id).values(is_default=False)
+                )
+            stmt = select(EmailAccount).where(EmailAccount.account_id == account_id)
+            result = await session.execute(stmt)
+            row = result.scalar_one_or_none()
+            if not row:
+                return None
+            for key, val in data.items():
+                if hasattr(row, key) and key != "account_id":
+                    setattr(row, key, val)
+            row.updated_at = _now()
+            await session.commit()
+            return self._email_account_to_dict(row)
+
+    async def delete_email_account(self, account_id: str) -> bool:
+        async with self._session() as session:
+            stmt = delete(EmailAccount).where(EmailAccount.account_id == account_id)
+            result = await session.execute(stmt)
+            await session.commit()
+            return result.rowcount > 0
+
+    async def set_default_email_account(self, account_id: str) -> dict[str, Any] | None:
+        async with self._session() as session:
+            await session.execute(update(EmailAccount).values(is_default=False))
+            stmt = update(EmailAccount).where(EmailAccount.account_id == account_id).values(is_default=True)
+            result = await session.execute(stmt)
+            await session.commit()
+            if result.rowcount == 0:
+                return None
+            return await self.get_email_account(account_id)
+
     # -- Practice session history ---------------------------------------------
 
     async def create_practice_session(
@@ -1435,7 +1585,7 @@ class Database:
     async def get_pending_action(self, token: str, thread_id: str) -> dict[str, Any] | None:
         """Retrieve a pending action by token, ensuring it belongs to the given thread and is not expired."""
         from app.models import PendingAction
-        from datetime import datetime, timezone
+        from datetime import datetime, timedelta, timezone
 
         async with self._session() as session:
             result = await session.execute(
@@ -1540,6 +1690,7 @@ class Database:
     def _chat_memory_to_dict(row: ChatMemory) -> dict[str, Any]:
         return {
             "memory_id": row.memory_id,
+            "user_id": row.user_id,
             "statement": row.statement,
             "source_thread_id": row.source_thread_id,
             "active": row.active,
@@ -2028,6 +2179,7 @@ class Database:
             "source_resume_id",
             "source_resume_title",
             "avatar",
+            "email_signature",
         )
         async with self._session() as session:
             row = await session.get(CareerProfile, profile["profile_id"])
@@ -2506,7 +2658,9 @@ class Database:
     def set_api_key_ciphertext(self, provider: str, ciphertext: str) -> None:
         """Upsert one provider's ciphertext (sync)."""
         with self._sync() as session:
-            row = session.get(ApiKey, provider)
+            row = session.get(
+                ApiKey, {"user_id": get_user_id() or "local", "provider": provider}
+            )
             if row is None:
                 session.add(
                     ApiKey(provider=provider, ciphertext=ciphertext, updated_at=_now())
@@ -2519,7 +2673,9 @@ class Database:
     def delete_api_key(self, provider: str) -> None:
         """Delete one provider's key (sync)."""
         with self._sync() as session:
-            row = session.get(ApiKey, provider)
+            row = session.get(
+                ApiKey, {"user_id": get_user_id() or "local", "provider": provider}
+            )
             if row is not None:
                 session.delete(row)
                 session.commit()
@@ -2545,6 +2701,42 @@ class Database:
                         ApiKey(provider=provider, ciphertext=ciphertext, updated_at=now)
                     )
             session.commit()
+
+    def get_api_key_rows(self) -> list[dict[str, Any]]:
+        """All api_keys rows with owner attribution (plan §5.5 step 3).
+
+        Unlike :meth:`get_api_key_ciphertexts` this is a list of rows (two
+        users may share a provider under the composite PK) and carries
+        ``user_id`` so ``decrypt_any`` can pick the right key format per row
+        — identity-independent, which is what the lifespan backfill needs.
+        """
+        with self._sync() as session:
+            rows = session.execute(select(ApiKey)).scalars().all()
+            return [
+                {
+                    "provider": row.provider,
+                    "user_id": row.user_id,
+                    "ciphertext": row.ciphertext,
+                }
+                for row in rows
+            ]
+
+    async def reencrypt_api_key_row(
+        self, provider: str, user_id: str, ciphertext: str
+    ) -> None:
+        """Swap one row's ciphertext, keyed explicitly on (provider, user_id).
+
+        Used by the §5.5 backfill where no ContextVar identity exists: the
+        upsert path would default ``user_id`` to ``'local'`` and create a
+        phantom row instead of updating the owner's.
+        """
+        async with self._session() as session:
+            await session.execute(
+                update(ApiKey)
+                .where(ApiKey.provider == provider, ApiKey.user_id == user_id)
+                .values(ciphertext=ciphertext, updated_at=_now())
+            )
+            await session.commit()
 
     # -- Skill resources (UI cache for learning links) -----------------------
 
@@ -2613,6 +2805,73 @@ class Database:
                 "master_resume_count": master_resume_count,
             }
 
+    async def stamp_legacy_rows(
+        self, target_user_id: str, *, include_null: bool = True
+    ) -> tuple[int, int]:
+        """Claim legacy ``user_id`` values ('local'/NULL) for ``target_user_id`` (§5.5).
+
+        Idempotent: rows already owned by ``target`` never match the predicate,
+        so re-running at every auth-enabled boot is cheap (one statement per
+        scoped table). ``include_null=False`` stamps only ``'local'`` rows and
+        returns the number of ambiguous NULL rows left untouched.
+
+        On a per-user UNIQUE clash (the target already owns an equal key) the
+        bulk statement is retried row-by-row under savepoints so only the
+        actually-conflicting legacy rows are skipped — a legacy duplicate must
+        never crash the boot.
+        """
+        stamped = 0
+        null_left = 0
+        skipped = 0
+        async with self._session() as session:
+            for model in SCOPED_MODELS:
+                predicates = [model.user_id == "local"]
+                if include_null:
+                    predicates.append(model.user_id.is_(None))
+                predicate = or_(*predicates)
+                if not include_null:
+                    null_left += int(
+                        (
+                            await session.execute(
+                                select(func.count())
+                                .select_from(model)
+                                .where(model.user_id.is_(None))
+                            )
+                        ).scalar_one()
+                    )
+                try:
+                    result = await session.execute(
+                        update(model).where(predicate).values(user_id=target_user_id)
+                    )
+                    await session.commit()
+                    stamped += int(result.rowcount or 0)
+                except IntegrityError:
+                    await session.rollback()
+                    rows = (
+                        await session.execute(select(model).where(predicate))
+                    ).scalars().all()
+                    pk_cols = list(model.__mapper__.primary_key)
+                    for row in rows:
+                        pk_clause = and_(*(c == getattr(row, c.key) for c in pk_cols))
+                        try:
+                            async with session.begin_nested():
+                                await session.execute(
+                                    update(model)
+                                    .where(pk_clause)
+                                    .values(user_id=target_user_id)
+                                )
+                            stamped += 1
+                        except IntegrityError:
+                            skipped += 1
+                    await session.commit()
+        if skipped:
+            logger.warning(
+                "stamp: %d legacy rows kept un-stamped (unique clash with %s)",
+                skipped,
+                target_user_id,
+            )
+        return stamped, null_left
+
     async def reset_database(self) -> None:
         """Reset by truncating user-document tables and clearing uploads.
 
@@ -2636,7 +2895,21 @@ class Database:
             await session.execute(delete(SkillResource))
             await session.commit()
 
-        uploads_dir = settings.data_dir / "uploads"
+        # Fresh DB: restart the caller's onboarding flag too, so the
+        # first-run wizard offers itself again (mirrors the client-side
+        # resetOnboarding() in Settings). Auth-off has no row - skip.
+        from app.auth.context import get_user_id
+        from app.config import settings as _settings
+
+        uid = get_user_id() if _settings.auth_enabled else None
+        if uid:
+            await self.update_user(uid, is_completed=False)
+
+        # Auth on: only this identity's subdir (another account's files are
+        # never touched). Auth off: the legacy flat root, byte-for-byte.
+        from app.uploads import user_uploads_dir
+
+        uploads_dir = user_uploads_dir()
         if uploads_dir.exists():
             shutil.rmtree(uploads_dir)
             uploads_dir.mkdir(parents=True, exist_ok=True)
@@ -3429,6 +3702,816 @@ class Database:
                 ).one()
                 parts.append(f"{name}:{count}:{latest}")
         return hashlib.sha256("|".join(parts).encode()).hexdigest()
+
+
+    # ------------------------------------------------------------------
+    # Auth / identity (multi-user auth plan §5.1)
+    #
+    # Plain-dict contracts like the rest of the facade. ``_user_to_dict``
+    # includes ``password_hash`` — it is for the auth layer's eyes only;
+    # HTTP handlers must never serialize it.
+    # ------------------------------------------------------------------
+
+    def _user_to_dict(self, row: User) -> dict[str, Any]:
+        return {
+            "user_id": row.user_id,
+            "email": row.email,
+            "username": row.username,
+            "password_hash": row.password_hash,
+            "role": row.role,
+            "status": row.status,
+            "totp_secret_enc": row.totp_secret_enc,
+            "totp_enabled": bool(row.totp_enabled),
+            "failed_attempts": row.failed_attempts,
+            "locked_until": row.locked_until,
+            "email_verified_at": row.email_verified_at,
+            "is_completed": bool(row.is_completed),
+            "created_at": row.created_at,
+            "last_login_at": row.last_login_at,
+        }
+
+    def _session_to_dict(self, row: UserSession) -> dict[str, Any]:
+        return {
+            "session_id": row.session_id,
+            "user_id": row.user_id,
+            "access_token_hash": row.access_token_hash,
+            "prev_access_token_hash": row.prev_access_token_hash,
+            "access_rotated_at": row.access_rotated_at,
+            "family_id": row.family_id,
+            "two_fa_passed": bool(row.two_fa_passed),
+            "issued_at": row.issued_at,
+            "expires_at": row.expires_at,
+            "revoked_at": row.revoked_at,
+            "user_agent": row.user_agent,
+            "ip": row.ip,
+        }
+
+    # -- user_keys (sync: called from app.crypto inside encrypt/decrypt) --
+
+    def get_user_key_sync(self, user_id: str) -> dict[str, Any] | None:
+        with self._sync() as session:
+            row = session.get(UserKey, user_id)
+            if row is None:
+                return None
+            return {
+                "user_id": row.user_id,
+                "wrapped_dek": row.wrapped_dek,
+                "kek_version": row.kek_version,
+                "created_at": row.created_at,
+                "rotated_at": row.rotated_at,
+            }
+
+    def put_user_key_sync(self, user_id: str, wrapped_dek: str, kek_version: int = 1) -> None:
+        with self._sync() as session:
+            row = session.get(UserKey, user_id)
+            if row is None:
+                session.add(UserKey(user_id=user_id, wrapped_dek=wrapped_dek, kek_version=kek_version))
+            else:
+                row.wrapped_dek = wrapped_dek
+                row.kek_version = kek_version
+                row.rotated_at = _now()
+            session.commit()
+
+    # -- users --
+
+    async def count_users(self) -> int:
+        async with self._session() as session:
+            return int((await session.execute(select(func.count()).select_from(User))).scalar_one())
+
+    async def list_users(self) -> list[dict[str, Any]]:
+        """All users oldest-first. ``users`` is an auth table — never scoped."""
+        async with self._session() as session:
+            result = await session.execute(select(User).order_by(User.created_at))
+            return [self._user_to_dict(row) for row in result.scalars().all()]
+
+    async def create_user(
+        self,
+        *,
+        email: str,
+        username: str,
+        password_hash: str | None = None,
+        role: str = "member",
+        status: str = "active",
+    ) -> dict[str, Any]:
+        # Stored casefolded: UNIQUE then enforces case-insensitive
+        # uniqueness (the unique index is case-sensitive for TEXT).
+        row = User(
+            email=email.strip().casefold(),
+            username=username.strip().casefold(),
+            password_hash=password_hash,
+            role=role,
+            status=status,
+        )
+        async with self._session() as session:
+            session.add(row)
+            try:
+                await session.commit()
+            except IntegrityError:
+                await session.rollback()
+                raise ValueError("email_or_username_taken") from None
+            await session.refresh(row)
+            return self._user_to_dict(row)
+
+    async def get_user_by_id(self, user_id: str) -> dict[str, Any] | None:
+        async with self._session() as session:
+            row = await session.get(User, user_id)
+            return self._user_to_dict(row) if row else None
+
+    async def get_user_by_email(self, email: str) -> dict[str, Any] | None:
+        ident = email.strip().casefold()
+        async with self._session() as session:
+            result = await session.execute(select(User).where(User.email == ident))
+            row = result.scalar_one_or_none()
+            return self._user_to_dict(row) if row else None
+
+    async def get_user_by_username(self, username: str) -> dict[str, Any] | None:
+        ident = username.strip().casefold()
+        async with self._session() as session:
+            result = await session.execute(select(User).where(User.username == ident))
+            row = result.scalar_one_or_none()
+            return self._user_to_dict(row) if row else None
+
+    async def find_login_user(self, identifier: str) -> dict[str, Any] | None:
+        """Resolve a login identifier (email OR username) casefolded."""
+        ident = identifier.strip().casefold()
+        async with self._session() as session:
+            result = await session.execute(
+                select(User).where((User.email == ident) | (User.username == ident))
+            )
+            row = result.scalar_one_or_none()
+            return self._user_to_dict(row) if row else None
+
+    async def find_owner_user(self) -> dict[str, Any] | None:
+        """The owner-role account (platform admin), or None. Never scoped."""
+        async with self._session() as session:
+            result = await session.execute(select(User).where(User.role == "owner").limit(1))
+            row = result.scalar_one_or_none()
+            return self._user_to_dict(row) if row else None
+
+    # -- GitHub connection (per-user field; plan §7) --
+    # Deliberately outside _user_to_dict: the ciphertext never rides along
+    # in auth/me or list responses.
+
+    async def get_user_github(self, user_id: str) -> dict[str, Any] | None:
+        async with self._session() as session:
+            row = await session.get(User, user_id)
+            if row is None or not row.github_token_enc:
+                return None
+            return {"token_enc": row.github_token_enc, "login": row.github_login}
+
+    async def set_user_github(self, user_id: str, token_enc: str, login: str | None) -> bool:
+        async with self._session() as session:
+            row = await session.get(User, user_id)
+            if row is None:
+                return False
+            row.github_token_enc = token_enc
+            row.github_login = login
+            await session.commit()
+            return True
+
+    async def clear_user_github(self, user_id: str) -> bool:
+        async with self._session() as session:
+            row = await session.get(User, user_id)
+            if row is None:
+                return False
+            row.github_token_enc = None
+            row.github_login = None
+            await session.commit()
+            return True
+
+    async def update_user(self, user_id: str, **fields: Any) -> bool:
+        """Update allowed user columns (whitelist).
+
+        Values equal to :data:`_UNSET` are skipped; ``None`` is applied
+        (used to clear ``locked_until`` / ``totp_secret_enc``).
+        """
+        allowed = {
+            "password_hash",
+            "role",
+            "status",
+            "totp_secret_enc",
+            "totp_enabled",
+            "failed_attempts",
+            "locked_until",
+            "email_verified_at",
+            "is_completed",
+            "last_login_at",
+        }
+        async with self._session() as session:
+            row = await session.get(User, user_id)
+            if row is None:
+                return False
+            for key, value in fields.items():
+                if key not in allowed:
+                    raise ValueError(f"column not allowed: {key}")
+                if value is not _UNSET:
+                    setattr(row, key, value)
+            await session.commit()
+            return True
+
+    async def user_has_resume(self, user_id: str) -> bool:
+        """True when the user owns at least one resume row (any status)."""
+        async with self._session() as session:
+            result = await session.execute(
+                select(1).where(Resume.user_id == user_id).limit(1)
+            )
+            return result.first() is not None
+
+    async def record_login_success(self, user_id: str) -> None:
+        async with self._session() as session:
+            row = await session.get(User, user_id)
+            if row is None:
+                return
+            row.failed_attempts = 0
+            row.locked_until = None
+            row.last_login_at = _now()
+            await session.commit()
+
+    async def record_login_failure(self, user_id: str, locked_until: str | None = None) -> int:
+        """Increment the failure counter; optionally set lockout expiry.
+        Returns the new failure count."""
+        async with self._session() as session:
+            row = await session.get(User, user_id)
+            if row is None:
+                return 0
+            row.failed_attempts = (row.failed_attempts or 0) + 1
+            if locked_until is not None:
+                row.locked_until = locked_until
+            await session.commit()
+            return int(row.failed_attempts)
+
+    # -- identities (Google etc.) --
+
+    async def get_identity(self, provider: str, provider_subject: str) -> dict[str, Any] | None:
+        async with self._session() as session:
+            result = await session.execute(
+                select(Identity).where(
+                    Identity.provider == provider,
+                    Identity.provider_subject == provider_subject,
+                )
+            )
+            row = result.scalar_one_or_none()
+            if row is None:
+                return None
+            return {
+                "identity_id": row.identity_id,
+                "user_id": row.user_id,
+                "provider": row.provider,
+                "provider_subject": row.provider_subject,
+                "email": row.email,
+                "created_at": row.created_at,
+            }
+
+    async def create_identity(
+        self, user_id: str, provider: str, provider_subject: str, email: str | None = None
+    ) -> dict[str, Any]:
+        row = Identity(
+            user_id=user_id,
+            provider=provider,
+            provider_subject=provider_subject,
+            email=email,
+        )
+        async with self._session() as session:
+            session.add(row)
+            try:
+                await session.commit()
+            except IntegrityError:
+                await session.rollback()
+                raise ValueError("identity_exists") from None
+            await session.refresh(row)
+            return {
+                "identity_id": row.identity_id,
+                "user_id": row.user_id,
+                "provider": row.provider,
+                "provider_subject": row.provider_subject,
+                "email": row.email,
+                "created_at": row.created_at,
+            }
+
+    async def list_identities(self, user_id: str) -> list[dict[str, Any]]:
+        async with self._session() as session:
+            result = await session.execute(
+                select(Identity).where(Identity.user_id == user_id).order_by(Identity.created_at)
+            )
+            return [
+                {
+                    "identity_id": r.identity_id,
+                    "user_id": r.user_id,
+                    "provider": r.provider,
+                    "provider_subject": r.provider_subject,
+                    "email": r.email,
+                    "created_at": r.created_at,
+                }
+                for r in result.scalars().all()
+            ]
+
+    # -- sessions --
+
+    async def create_session(
+        self,
+        *,
+        session_id: str,
+        user_id: str,
+        access_token_hash: str,
+        family_id: str,
+        two_fa_passed: bool,
+        expires_at: str,
+        user_agent: str | None = None,
+        ip: str | None = None,
+    ) -> dict[str, Any]:
+        row = UserSession(
+            session_id=session_id,
+            user_id=user_id,
+            access_token_hash=access_token_hash,
+            family_id=family_id,
+            two_fa_passed=two_fa_passed,
+            expires_at=expires_at,
+            user_agent=user_agent,
+            ip=ip,
+        )
+        async with self._session() as session:
+            session.add(row)
+            await session.commit()
+            return self._session_to_dict(row)
+
+    async def get_session_by_access_hash(self, access_token_hash: str) -> dict[str, Any] | None:
+        async with self._session() as session:
+            result = await session.execute(
+                select(UserSession).where(UserSession.access_token_hash == access_token_hash)
+            )
+            row = result.scalar_one_or_none()
+            return self._session_to_dict(row) if row else None
+
+    async def get_session_for_access(
+        self, access_token_hash: str, *, grace_s: int = 0
+    ) -> dict[str, Any] | None:
+        """Resolve a presented access token to its session row.
+
+        Current hash matches directly. A *replaced* (prev) hash is honored
+        only while inside the rotation grace window — the race buffer for
+        in-flight requests and parallel navigations (plan §4.1). Outside it:
+        None ⇒ the old token is dead (strict rotation).
+        """
+        async with self._session() as session:
+            result = await session.execute(
+                select(UserSession).where(UserSession.access_token_hash == access_token_hash)
+            )
+            row = result.scalar_one_or_none()
+            if row is None and grace_s > 0:
+                result = await session.execute(
+                    select(UserSession).where(
+                        UserSession.prev_access_token_hash == access_token_hash
+                    )
+                )
+                row = result.scalar_one_or_none()
+                if row is not None:
+                    cutoff = (
+                        datetime.now(timezone.utc) - timedelta(seconds=grace_s)
+                    ).isoformat()
+                    if not row.access_rotated_at or row.access_rotated_at <= cutoff:
+                        row = None
+            return self._session_to_dict(row) if row else None
+
+    async def get_session(self, session_id: str) -> dict[str, Any] | None:
+        async with self._session() as session:
+            row = await session.get(UserSession, session_id)
+            return self._session_to_dict(row) if row else None
+
+    async def upgrade_session_2fa(self, session_id: str) -> bool:
+        """Atomic one-shot 2FA completion (partial → full session)."""
+        async with self._session() as session:
+            result = await session.execute(
+                update(UserSession)
+                .where(
+                    UserSession.session_id == session_id,
+                    UserSession.two_fa_passed.is_(False),
+                    UserSession.revoked_at.is_(None),
+                )
+                .values(two_fa_passed=True)
+            )
+            await session.commit()
+            return bool(result.rowcount)
+
+    async def rotate_session_access(self, session_id: str, access_token_hash: str, expires_at: str) -> bool:
+        """Swap in a fresh access token; the replaced hash becomes ``prev``
+        (grace-window fallback) with a rotation timestamp."""
+        async with self._session() as session:
+            result = await session.execute(
+                select(UserSession)
+                .where(UserSession.session_id == session_id, UserSession.revoked_at.is_(None))
+            )
+            row = result.scalar_one_or_none()
+            if row is None:
+                return False
+            prev_hash = row.access_token_hash
+            result = await session.execute(
+                update(UserSession)
+                .where(UserSession.session_id == session_id, UserSession.revoked_at.is_(None))
+                .values(
+                    access_token_hash=access_token_hash,
+                    prev_access_token_hash=prev_hash,
+                    access_rotated_at=_now(),
+                    expires_at=expires_at,
+                )
+            )
+            await session.commit()
+            return bool(result.rowcount)
+
+    async def revoke_session(self, session_id: str) -> bool:
+        async with self._session() as session:
+            result = await session.execute(
+                update(UserSession)
+                .where(UserSession.session_id == session_id, UserSession.revoked_at.is_(None))
+                .values(revoked_at=_now())
+            )
+            await session.commit()
+            return bool(result.rowcount)
+
+    async def revoke_family(self, family_id: str) -> int:
+        """Revoke a session family (session + all its refresh tokens)."""
+        now = _now()
+        async with self._session() as session:
+            sessions_res = await session.execute(
+                update(UserSession)
+                .where(UserSession.family_id == family_id, UserSession.revoked_at.is_(None))
+                .values(revoked_at=now)
+            )
+            tokens_res = await session.execute(
+                update(RefreshToken)
+                .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
+                .values(revoked_at=now)
+            )
+            await session.commit()
+            return int(sessions_res.rowcount + tokens_res.rowcount)
+
+    async def revoke_all_sessions_for_user(self, user_id: str, except_session_id: str | None = None) -> int:
+        now = _now()
+        async with self._session() as session:
+            cond = [
+                UserSession.user_id == user_id,
+                UserSession.revoked_at.is_(None),
+            ]
+            if except_session_id is not None:
+                cond.append(UserSession.session_id != except_session_id)
+            sessions_res = await session.execute(
+                update(UserSession).where(*cond).values(revoked_at=now)
+            )
+            # Revoke the refresh tokens of those families too.
+            family_ids = [
+                fid
+                for (fid,) in (
+                    await session.execute(
+                        select(UserSession.family_id).where(
+                            UserSession.user_id == user_id,
+                            UserSession.revoked_at.isnot(None),
+                        )
+                    )
+                ).all()
+            ]
+            revoked = int(sessions_res.rowcount)
+            if family_ids:
+                tokens_res = await session.execute(
+                    update(RefreshToken)
+                    .where(
+                        RefreshToken.family_id.in_(family_ids),
+                        RefreshToken.revoked_at.is_(None),
+                    )
+                    .values(revoked_at=now)
+                )
+                revoked += int(tokens_res.rowcount)
+            await session.commit()
+            return revoked
+
+    async def list_active_sessions(self, user_id: str) -> list[dict[str, Any]]:
+        now = _now()
+        async with self._session() as session:
+            result = await session.execute(
+                select(UserSession).where(
+                    UserSession.user_id == user_id,
+                    UserSession.revoked_at.is_(None),
+                    UserSession.expires_at > now,
+                )
+            )
+            return [self._session_to_dict(r) for r in result.scalars().all()]
+
+    # -- refresh tokens + single-use claim primitive --
+
+    async def create_refresh_token(
+        self,
+        *,
+        token_hash: str,
+        session_id: str,
+        family_id: str,
+        user_id: str,
+        expires_at: str,
+    ) -> None:
+        async with self._session() as session:
+            session.add(
+                RefreshToken(
+                    token_hash=token_hash,
+                    session_id=session_id,
+                    family_id=family_id,
+                    user_id=user_id,
+                    expires_at=expires_at,
+                )
+            )
+            await session.commit()
+
+    async def get_refresh_token(self, token_hash: str) -> dict[str, Any] | None:
+        async with self._session() as session:
+            row = await session.get(RefreshToken, token_hash)
+            if row is None:
+                return None
+            return {
+                "token_hash": row.token_hash,
+                "session_id": row.session_id,
+                "family_id": row.family_id,
+                "user_id": row.user_id,
+                "expires_at": row.expires_at,
+                "used_at": row.used_at,
+                "replaced_by": row.replaced_by,
+                "revoked_at": row.revoked_at,
+                "created_at": row.created_at,
+            }
+
+    # Tables where usage state may be claimed atomically (plan §4.2).
+    _CLAIMABLE_MODELS = {
+        "refresh_tokens": RefreshToken,
+        "auth_state": AuthState,
+        "recovery_codes": RecoveryCode,
+    }
+    _CLAIMABLE_COLUMNS = {
+        "refresh_tokens": "token_hash",
+        "auth_state": "state_hash",
+        "recovery_codes": "code_hash",
+    }
+
+    async def claim_row(
+        self,
+        table: str,
+        column: str,
+        value: str,
+        *,
+        now: str | None = None,
+        replaced_by: str | None = None,
+    ) -> str:
+        """Atomically claim a single-use row (plan §4.2).
+
+        Single conditional ``UPDATE … WHERE used_at IS NULL`` — PostgreSQL
+        runs it atomically (row-locked); exactly one concurrent caller wins.
+
+        Returns ``claimed | invalid | revoked | expired | reused``. ``reused``
+        is the replay signal (internal only — callers surface a generic 401).
+        """
+        if (
+            table not in self._CLAIMABLE_MODELS
+            or column != self._CLAIMABLE_COLUMNS[table]
+        ):
+            raise ValueError(f"claim not allowed for {table}.{column}")
+        model = self._CLAIMABLE_MODELS[table]
+        now = now or _now()
+        async with self._session() as session:
+            conditions = [getattr(model, column) == value, getattr(model, "used_at").is_(None)]
+            if table != "recovery_codes":
+                conditions.append(getattr(model, "revoked_at").is_(None))
+            if table in ("refresh_tokens", "auth_state"):
+                conditions.append(getattr(model, "expires_at") > now)
+            stmt = update(model).where(*conditions).values(used_at=now)
+            if replaced_by is not None and hasattr(model, "replaced_by"):
+                stmt = stmt.values(replaced_by=replaced_by)
+            result = await session.execute(stmt)
+            await session.commit()
+            if result.rowcount == 1:
+                return "claimed"
+
+            # Lost the race — diagnose why (exactly one of these holds).
+            row = (await session.execute(select(model).where(getattr(model, column) == value))).scalar_one_or_none()
+            if row is None:
+                return "invalid"
+            if table != "recovery_codes" and row.revoked_at is not None:
+                return "revoked"
+            if row.used_at is not None:
+                return "reused"
+            if table in ("refresh_tokens", "auth_state") and row.expires_at <= now:
+                return "expired"
+            return "invalid"
+
+    # -- recovery codes --
+
+    async def create_recovery_codes(self, user_id: str, code_hashes: list[str]) -> None:
+        async with self._session() as session:
+            session.add_all(
+                [RecoveryCode(user_id=user_id, code_hash=h) for h in code_hashes]
+            )
+            await session.commit()
+
+    async def count_unused_recovery_codes(self, user_id: str) -> int:
+        async with self._session() as session:
+            count = (
+                await session.execute(
+                    select(func.count())
+                    .select_from(RecoveryCode)
+                    .where(RecoveryCode.user_id == user_id, RecoveryCode.used_at.is_(None))
+                )
+            ).scalar_one()
+            return int(count)
+
+    async def claim_recovery_code(self, code_hash: str) -> str:
+        return await self.claim_row("recovery_codes", "code_hash", code_hash)
+
+    async def replace_recovery_codes(self, user_id: str, code_hashes: list[str]) -> None:
+        """Invalidate the old set and insert the new one in one transaction."""
+        async with self._session() as session:
+            await session.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user_id))
+            session.add_all([RecoveryCode(user_id=user_id, code_hash=h) for h in code_hashes])
+            await session.commit()
+
+    # -- auth_state (Google login + MCP OAuth) --
+
+    async def create_auth_state(
+        self,
+        *,
+        state_hash: str,
+        kind: str,
+        expires_at: str,
+        user_id: str | None = None,
+        server_id: str | None = None,
+        payload_enc: str | None = None,
+    ) -> None:
+        async with self._session() as session:
+            session.add(
+                AuthState(
+                    state_hash=state_hash,
+                    kind=kind,
+                    user_id=user_id,
+                    server_id=server_id,
+                    payload_enc=payload_enc,
+                    expires_at=expires_at,
+                )
+            )
+            await session.commit()
+
+    async def get_auth_state(self, state_hash: str) -> dict[str, Any] | None:
+        async with self._session() as session:
+            row = await session.get(AuthState, state_hash)
+            if row is None:
+                return None
+            return {
+                "state_hash": row.state_hash,
+                "kind": row.kind,
+                "user_id": row.user_id,
+                "server_id": row.server_id,
+                "payload_enc": row.payload_enc,
+                "expires_at": row.expires_at,
+                "used_at": row.used_at,
+                "revoked_at": row.revoked_at,
+                "created_at": row.created_at,
+            }
+
+    async def claim_auth_state(self, state_hash: str) -> str:
+        return await self.claim_row("auth_state", "state_hash", state_hash)
+
+    async def revoke_auth_state(self, state_hash: str) -> bool:
+        async with self._session() as session:
+            result = await session.execute(
+                update(AuthState)
+                .where(AuthState.state_hash == state_hash, AuthState.revoked_at.is_(None))
+                .values(revoked_at=_now())
+            )
+            await session.commit()
+            return bool(result.rowcount)
+
+    # -- auth events (audit trail) --
+
+    async def record_auth_event(
+        self,
+        event: str,
+        *,
+        user_id: str | None = None,
+        ip: str | None = None,
+        user_agent: str | None = None,
+        detail: str | None = None,
+    ) -> None:
+        async with self._session() as session:
+            session.add(
+                AuthEvent(
+                    event=event,
+                    user_id=user_id,
+                    ip=ip,
+                    user_agent=user_agent,
+                    detail=detail,
+                )
+            )
+            await session.commit()
+
+    async def list_auth_events(self, user_id: str, limit: int = 50) -> list[dict[str, Any]]:
+        async with self._session() as session:
+            result = await session.execute(
+                select(AuthEvent)
+                .where(AuthEvent.user_id == user_id)
+                .order_by(AuthEvent.created_at.desc())
+                .limit(limit)
+            )
+            return [
+                {
+                    "id": r.id,
+                    "user_id": r.user_id,
+                    "event": r.event,
+                    "ip": r.ip,
+                    "user_agent": r.user_agent,
+                    "detail": r.detail,
+                    "created_at": r.created_at,
+                }
+                for r in result.scalars().all()
+            ]
+
+    # -- user_settings --
+
+    async def get_user_settings(self, user_id: str) -> dict[str, Any]:
+        async with self._session() as session:
+            row = await session.get(UserSetting, user_id)
+            return dict(row.settings_json) if row is not None else {}
+
+    async def put_user_settings(self, user_id: str, settings_map: dict[str, Any]) -> None:
+        async with self._session() as session:
+            row = await session.get(UserSetting, user_id)
+            if row is None:
+                session.add(UserSetting(user_id=user_id, settings_json=settings_map))
+            else:
+                row.settings_json = settings_map
+                row.updated_at = _now()
+            await session.commit()
+
+    # -- user_settings (sync: called from the config read/write seams) --
+
+    def get_user_settings_sync(self, user_id: str) -> dict[str, Any] | None:
+        """Return the caller's settings row, or ``None`` when no row exists.
+
+        ``None`` (row missing) is distinct from ``{}`` (row present but
+        empty): readers fall back to the legacy config.json snapshot only
+        for the former.
+        """
+        with self._sync() as session:
+            row = session.get(UserSetting, user_id)
+            return dict(row.settings_json) if row is not None else None
+
+    def put_user_settings_sync(self, user_id: str, settings_map: dict[str, Any]) -> None:
+        with self._sync() as session:
+            row = session.get(UserSetting, user_id)
+            if row is None:
+                session.add(UserSetting(user_id=user_id, settings_json=settings_map))
+            else:
+                row.settings_json = settings_map
+                row.updated_at = _now()
+            session.commit()
+
+    # -- linkedin_sessions --
+
+    async def get_linkedin_session(self, user_id: str) -> dict[str, Any] | None:
+        async with self._session() as session:
+            row = await session.get(LinkedInSession, user_id)
+            if row is None:
+                return None
+            return {
+                "user_id": row.user_id,
+                "li_at_enc": row.li_at_enc,
+                "jsessionid_enc": row.jsessionid_enc,
+                "updated_at": row.updated_at,
+            }
+
+    async def save_linkedin_session(
+        self, user_id: str, li_at_enc: str, jsessionid_enc: str | None = None
+    ) -> dict[str, Any]:
+        async with self._session() as session:
+            row = await session.get(LinkedInSession, user_id)
+            now = _now()
+            if row is None:
+                row = LinkedInSession(
+                    user_id=user_id,
+                    li_at_enc=li_at_enc,
+                    jsessionid_enc=jsessionid_enc,
+                    updated_at=now,
+                )
+                session.add(row)
+            else:
+                row.li_at_enc = li_at_enc
+                row.jsessionid_enc = jsessionid_enc
+                row.updated_at = now
+            await session.commit()
+            return {
+                "user_id": row.user_id,
+                "li_at_enc": row.li_at_enc,
+                "jsessionid_enc": row.jsessionid_enc,
+                "updated_at": row.updated_at,
+            }
+
+    async def delete_linkedin_session(self, user_id: str) -> bool:
+        async with self._session() as session:
+            result = await session.execute(
+                delete(LinkedInSession).where(LinkedInSession.user_id == user_id)
+            )
+            await session.commit()
+            return result.rowcount > 0
 
 
 # Global database instance

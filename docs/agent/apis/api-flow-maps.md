@@ -2,6 +2,41 @@
 
 > Request/response flows for all Resume Matcher endpoints.
 
+## Login
+
+```
+POST /api/v1/auth/login
+├── Rate-limit + lockout counters (IP + account) → 423 after repeated failures
+├── Lookup user by identifier (email/username) → verify peppered password
+├── auth_events: "login_failed" (unknown_identifier | bad_password | bad_code) or "lockout"
+├── [unverified && SMTP configured] → 403 {detail: {code: "requires_verification"}}
+├── [2FA active] → {two_fa_required: true} (no session cookies; await POST /auth/2fa/verify,
+│                   which also sets rm_last_login=password on success)
+├── Create session row (rotating refresh family) + mint rm_at JWT (15 min)
+├── auth_events: "login" (detail: password)
+└── Set-Cookie rm_at + rm_rt (HttpOnly, SameSite=Lax) + rm_last_login=password
+    → {user, two_fa_required: false}
+
+Every full-session success also sets `rm_last_login` (password | google | github | linkedin) —
+a readable (non-HttpOnly, SameSite=Lax, ~400 d) cookie that survives logout and only drives
+the login page's "Last used" tag. OAuth callbacks (google/github/linkedin) set their own value
+on the redirect response. Display hint only, never a security signal.
+```
+
+## Register + Email Verification
+
+```
+POST /api/v1/auth/register
+├── Validate email / username / password (≥12 chars), uniqueness → 409 on clash
+├── db.create_user + seed user_settings row; auth_events: "register"
+├── [SMTP configured]  → mint 24 h email_verify token, send link
+│                        detail="unverified" → {user, requires_verification: true} (no cookies)
+│   ├── POST /auth/verify-email {token}  → stamp email_verified_at (idempotent)
+│   └── POST /auth/resend-verification {email} → rate-limited, always {sent: true}
+└── [no SMTP]          → stamp email_verified_at now, detail="verified"
+                         → Set-Cookie session → {user, requires_verification: false}
+```
+
 ## Resume Upload
 
 ```
@@ -64,11 +99,13 @@ GET /api/v1/health
 
 ```
 GET /api/v1/status                    # each check isolated → 200 (partial/degraded), never 500
-├── try: get_llm_config()
-│   ├── llm_configured = api_key set OR provider ∈ {ollama, openai_compatible}
-│   └── check_llm_health() → llm_healthy   # failure here degrades only this field
-├── try: db.get_stats()                     # failure → empty stats, still 200
-└── Return {status, llm_configured, llm_healthy, has_master_resume, database_stats}
+├─ try: get_llm_config()
+│  └─ llm_configured = api_key set OR provider ∈ {ollama, openai_compatible}
+│     └─ check_llm_health() → llm_healthy   # failure here degrades only this field
+│        # probe memoized 10 min (llm_cache, keyed on provider/model/key)
+├─ try: db.get_stats()                     # failure → empty stats, still 200
+├─ llm_usage = {totals: {calls, prompt_tokens, completion_tokens}, by_tag: {...}}
+└─ Return {status, llm_configured, llm_healthy, has_master_resume, database_stats, llm_usage}
 ```
 
 ## Configuration Update
@@ -151,15 +188,19 @@ GET /api/v1/companies
 └── Return {companies}        # ordered by name (case-insensitive)
 
 POST /api/v1/companies        # create — only name required
+├── db.get_company_by_name()  # existing name → return it (no refetch)
+├── fetch_company_description() # only when description empty && website set:
+│                               #   crawl4ai → Jina, condensed to ≤2000 chars;
+│                               #   fetch failure → store null (create still 201)
 ├── db.create_company()       # dedupes on name (case-insensitive): returns existing row
 └── Return Company
 
 POST /api/v1/companies/import # CSV or Excel (.xlsx) upload
 ├── db.get_company_by_name()  # skip rows whose name already exists
-├── db.create_company()       # per valid row
+├── db.create_company()       # per valid row (description column imported as-is, no fetch)
 └── Return {created, skipped, errors: [{row, name, error}]}
     # headers matched flexibly (name/email/phone/address/website/size/type/
-    # linkedin/industry/founded aliases)
+    # linkedin/industry/founded/description aliases)
     # optional `mapping` form field (JSON {field: exact header}) pins columns:
     # only mapped fields are imported (no alias fallback)
     # size accepts friendly forms ("51-200 employees"); bad rows are
@@ -170,6 +211,8 @@ POST /api/v1/companies/import/headers # read columns of a CSV/Excel file
 
 GET /api/v1/companies/{id}    # db.get_company()
 PATCH /api/v1/companies/{id}  # db.update_company() — partial; 409 on duplicate rename
+                               # backfill: description empty && website in payload
+                               # → fetch once; no website in payload → no fetch
 DELETE /api/v1/companies/{id} # db.delete_company()
 ```
 
@@ -178,6 +221,7 @@ DELETE /api/v1/companies/{id} # db.delete_company()
 | `company_size` | string enum | `1-10 \| 11-50 \| 51-200 \| 201-1000 \| 1000+` |
 | `company_type` | string enum | `startup \| agency \| enterprise \| nonprofit \| education \| government \| other` |
 | `year_founded` | int | validated 1600–2100 |
+| `description` | text ≤4000 | auto-fetched once from `website` when empty (create/backfill); reused by bulk-email research instead of re-crawling |
 | `email`/`website`/`linkedin_url` | string | stored plain; linked client-side |
 
 ## Career Profile (`/profile`)
@@ -241,3 +285,26 @@ POST /api/v1/profile/skill-roi  # {skills?, include_advice?} — no LLM required
 > **Funnel stats** (drives Overview + insights): `rejection_rate = rejected ÷ (applied+no_response+response+interview+accepted+rejected)`; `applied_to_interview_rate = interviewed ÷ applied`; `interview_to_accepted_rate = accepted ÷ interviewed`; `median_days_to_interview` = median `applied_at→updated_at` across interview-stage cards. Null when a denominator is 0.
 >
 > **Tracker enrichment:** applications carry optional `rejection_reason` (text) and `interview_rounds` (int) — set via `PATCH /applications/{id}` (null clears), consumed by the memory bundle and gap analysis. The columns are added on existing databases by an idempotent `ALTER TABLE` migration in `init_models_sync`.
+
+## LinkedIn MCP Session (`/linkedin`)
+
+```
+GET /api/v1/linkedin/session
+└── db.get_linkedin_session(user_id)   # row presence only — cookie values NEVER returned
+    └── Return {configured, updated_at}
+
+PUT /api/v1/linkedin/session           # {li_at ≥20 chars, jsessionid?}
+├── [when LINKEDIN_MCP_BASE_URL set] httpx PUT {base}/admin/instances/{user}/cookies
+│   ├── Authorization: Bearer LINKEDIN_MCP_ADMIN_TOKEN
+│   ├── supervisor seeds cookies.json + source-state.json + profile/ for the user
+│   └── [push fails → 502, nothing stored — push-first keeps GET honest]
+├── db.save_linkedin_session()         # Fernet per-user DEK (encrypt_for_user)
+└── Return {configured: true, updated_at}
+
+DELETE /api/v1/linkedin/session
+├── db.delete_linkedin_session()       # DB row is the source of truth
+├── [best-effort] httpx DELETE {base}/admin/instances/{user}   # supervisor files
+└── Return {removed}
+```
+
+> **Supervisor contract** (`docker/linkedin-mcp/supervisor.py`, internal-only, admin-token auth): `PUT /admin/instances/{user}/cookies` (seed via venv `seed_session.py`), `DELETE /admin/instances/{user}` (stop + rmtree), `GET /admin/instances/{user}` (status), `ALL /instances/{user}/mcp` (lazy-start the user's `mcp-server-linkedin` and stream MCP traffic; idle-stopped after `LINKEDIN_MCP_IDLE_SECONDS`). The `LinkedInAdapter` (`services/mcp/linkedin.py`) resolves its MCP URL to `{base}/instances/{user_id}/mcp` + Bearer token when the base URL is set, falling back to `localhost:3005` (legacy mcporter) otherwise.

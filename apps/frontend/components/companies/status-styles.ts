@@ -9,4 +9,5 @@ export const STATUS_STYLES: Record<CompanyStatus, string> = {
   negotiating: 'border-violet-200 bg-violet-100 text-violet-700',
   won: 'border-emerald-200 bg-emerald-100 text-emerald-700',
   lost: 'border-rose-200 bg-rose-100 text-rose-700',
+  trash: 'border-stone-300 bg-stone-100 text-stone-600',
 };

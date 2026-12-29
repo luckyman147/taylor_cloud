@@ -1,42 +1,186 @@
+# Resume Matcher — full stack: PostgreSQL + backend API + frontend (Next.js)
+#
+# First run:   docker\gen-secrets.ps1        (or: sh docker/gen-secrets.sh)
+# Start:       docker compose up -d --build
+# App:         http://localhost:3000
+#
+# Secrets live in ./secrets (gitignored; generated once, never overwritten).
+# Services read them through the *_FILE convention, so values never appear in
+# `docker inspect` or `docker compose config` output.
+#
+# Single-replica only: rate-limit windows, DEK cache, and config caches are
+# in-process — scale-out would split them.
+
+name: resume-matcher
+
 services:
-  resume-matcher:
-    image: ghcr.io/srbhr/resume-matcher
-    build: .
-    container_name: resume-matcher
-    ports:
-      - "${PORT:-3000}:3000"
-    volumes:
-      - resume-data:/app/backend/data
-    #secrets:
-    #  - llm_api_key
+  postgres:
+    image: postgres:17-alpine
     environment:
-      # domain in reverse proxy
-      - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-http://localhost:3000}
-      # Logging configuration: DEBUG, INFO, WARNING, ERROR
-      - LOG_LEVEL=${LOG_LEVEL:-INFO}
-      #- LOG_LEVEL_FILE=${LOG_LEVEL_FILE:-}
-      # Debug level for LiteLLM: DEBUG, INFO, WARNING, ERROR
-      - LOG_LLM=${LOG_LLM:-WARNING}
-      #- LOG_LLM_FILE=${LOG_LLM_FILE:-}
-      # LLM Configuration - configure via Settings UI or set env vars for explicit overrides
-      # Supported providers: openai, anthropic, openrouter, gemini, deepseek, ollama
-      # Defaults are defined in apps/backend/app/config.py
-      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
-      - LLM_MODEL=${LLM_MODEL:-}
-      # Optional Docker Secret file path (same behavior as Postgres-style *_FILE)
-      #- LLM_API_KEY_FILE=${LLM_API_KEY_FILE:-/run/secrets/llm_api_key}
-      - LLM_API_KEY=${LLM_API_KEY:-}
-      # For Ollama running on host machine, use host.docker.internal:
-      # - LLM_API_BASE=http://host.docker.internal:11434
-      - LLM_API_BASE=${LLM_API_BASE:-}
-      # CORS origins (JSON array format). FRONTEND_BASE_URL is auto-included.
-      #- CORS_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000"]
+      POSTGRES_USER: resume
+      POSTGRES_DB: resume_matcher
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Published on loopback only: host-side dev/tests use the same server
+    # (DATABASE_URL in apps/backend/.env points at 127.0.0.1:5432). Override
+    # POSTGRES_PORT in a root .env when 5432 is taken by something else.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resume -d resume_matcher"]
+      interval: 5s
+      timeout: 5s
+      retries: 18
+      start_period: 10s
     restart: unless-stopped
 
-#secrets:
-#  llm_api_key:
-#    file: ./secrets/llm_api_key
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      # Auth on by default in the container stack. Set AUTH_ENABLED=false in a
+      # root .env only for local experiments.
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      AUTH_JWT_SECRET_FILE: /run/secrets/auth_jwt_secret
+      AUTH_PEPPER_FILE: /run/secrets/auth_pepper
+      OWNER_INITIAL_PASSWORD_FILE: /run/secrets/owner_initial_password
+      LLM_API_KEY_FILE: /run/secrets/llm_api_key
+      # Google OAuth (empty file = Google login disabled). The *_FILE loaders
+      # (config.py) put them into the process env before Settings reads them.
+      GOOGLE_CLIENT_ID_FILE: /run/secrets/google_client_id
+      GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_client_secret
+      GITHUB_CLIENT_ID_FILE: /run/secrets/github_client_id
+      GITHUB_CLIENT_SECRET_FILE: /run/secrets/github_client_secret
+      LINKEDIN_CLIENT_ID_FILE: /run/secrets/linkedin_client_id
+      LINKEDIN_CLIENT_SECRET_FILE: /run/secrets/linkedin_client_secret
+      # Per-user LinkedIn MCP supervisor (docker/linkedin-mcp). Empty base URL
+      # disables the service and the backend falls back to legacy tooling.
+      LINKEDIN_MCP_BASE_URL: http://linkedin-mcp:8080
+      LINKEDIN_MCP_ADMIN_TOKEN_FILE: /run/secrets/linkedin_mcp_admin_token
+      # Playwright/print origin: backend reaches the frontend by service name
+      # on the compose network (its Chromium runs inside this container).
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://frontend:3000}
+      # OAuth redirects etc. go through the USER's browser on the host.
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_LLM: ${LOG_LLM:-WARNING}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_BASE: ${LLM_API_BASE:-}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-240}
+      RAG_ENABLED: ${RAG_ENABLED:-true}
+    secrets:
+      - database_url
+      - auth_jwt_secret
+      - auth_pepper
+      - owner_initial_password
+      - llm_api_key
+      - google_client_id
+      - google_client_secret
+      - github_client_id
+      - github_client_secret
+      - linkedin_client_id
+      - linkedin_client_secret
+      - linkedin_mcp_admin_token
+    volumes:
+      - backend-data:/app/backend/data
+    # No published port: browsers only ever talk to the frontend, which
+    # proxies /api/*. Uncomment for host-side debugging (health, /docs).
+    # ports:
+    #   - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+      args:
+        # Rewrites are baked into routes-manifest.json at build time.
+        BACKEND_ORIGIN: http://backend:8000
+        # "<seconds>000" — must equal the backend's REQUEST_TIMEOUT_SECONDS x1000.
+        NEXT_PUBLIC_REQUEST_TIMEOUT_MS: '${REQUEST_TIMEOUT_SECONDS:-240}000'
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_ORIGIN: http://backend:8000
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      AUTH_JWT_SECRET_FILE: /run/secrets/auth_jwt_secret
+      # Server-side (SSR) API calls resolve the proxy origin from here.
+      INTERNAL_API_ORIGIN: http://backend:8000
+    secrets:
+      - auth_jwt_secret
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    restart: unless-stopped
+
+  # Per-user LinkedIn MCP: pools one mcp-server-linkedin process per Taylor
+  # user and proxies /instances/{user_id}/mcp to it. Never published — only
+  # the backend reaches it on the internal network with the admin token.
+  linkedin-mcp:
+    build:
+      context: .
+      dockerfile: docker/linkedin-mcp/Dockerfile
+    environment:
+      LINKEDIN_MCP_ADMIN_TOKEN_FILE: /run/secrets/linkedin_mcp_admin_token
+    secrets:
+      - linkedin_mcp_admin_token
+    volumes:
+      - linkedin-mcp-data:/home/pwuser/.linkedin-mcp
+    # Headed Chromium inside the container needs real /dev/shm.
+    shm_size: "1gb"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=5)",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password
+  database_url:
+    file: ./secrets/database_url
+  auth_jwt_secret:
+    file: ./secrets/auth_jwt_secret
+  auth_pepper:
+    file: ./secrets/auth_pepper
+  owner_initial_password:
+    file: ./secrets/owner_initial_password
+  llm_api_key:
+    file: ./secrets/llm_api_key
+  google_client_id:
+    file: ./secrets/google_client_id
+  google_client_secret:
+    file: ./secrets/google_client_secret
+  github_client_id:
+    file: ./secrets/github_client_id
+  github_client_secret:
+    file: ./secrets/github_client_secret
+  linkedin_client_id:
+    file: ./secrets/linkedin_client_id
+  linkedin_client_secret:
+    file: ./secrets/linkedin_client_secret
+  linkedin_mcp_admin_token:
+    file: ./secrets/linkedin_mcp_admin_token
 
 volumes:
-  resume-data:
-    driver: local
+  pgdata:
+  backend-data:
+  linkedin-mcp-data:

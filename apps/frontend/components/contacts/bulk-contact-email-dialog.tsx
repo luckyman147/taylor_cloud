@@ -34,6 +34,7 @@ import { useTranslations } from '@/lib/i18n';
 import { useLanguage } from '@/lib/context/language-context';
 import { cn } from '@/lib/utils';
 import { MarkdownToolbar } from '@/components/common/markdown-toolbar';
+import { SenderAccountSelector, useSenderAccounts } from '@/components/common/sender';
 
 type Step = 'configure' | 'generating' | 'preview' | 'sending' | 'done';
 
@@ -80,6 +81,12 @@ export function BulkContactEmailDialog({
   const [senderConfigured, setSenderConfigured] = useState(false);
   const [emailConfigLoaded, setEmailConfigLoaded] = useState(false);
   const [senderName, setSenderName] = useState('');
+  const {
+    accounts: senderAccounts,
+    selectedAccountId,
+    setSelectedAccountId,
+    isConfigured: senderAccountsConfigured,
+  } = useSenderAccounts();
 
   // Step tracking
   const [step, setStep] = useState<Step>('configure');
@@ -293,6 +300,9 @@ export function BulkContactEmailDialog({
         if (resumePdf) {
           form.append('attachments', resumePdf, resumePdfName);
         }
+        if (selectedAccountId) {
+          form.append('account_id', selectedAccountId);
+        }
         await sendCompanyEmail(form);
         results[contact.contact_id] = { success: true };
         await updateContact(contact.contact_id, { status: 'contacted' });
@@ -368,7 +378,7 @@ export function BulkContactEmailDialog({
                   <Loader2 className="h-4 w-4 animate-spin" />
                   {t('companies.emailDialog.loading')}
                 </div>
-              ) : !senderConfigured ? (
+              ) : !(senderConfigured || senderAccountsConfigured) ? (
                 <div className="space-y-2 rounded-2xl border border-amber-200 bg-[#fbf6e9] p-4">
                   <p className="text-sm font-semibold text-amber-800">
                     {t('companies.emailDialog.notConfigured')}
@@ -385,6 +395,12 @@ export function BulkContactEmailDialog({
                 </div>
               ) : (
                 <>
+                  <SenderAccountSelector
+                    accounts={senderAccounts}
+                    selectedAccountId={selectedAccountId}
+                    onChange={setSelectedAccountId}
+                  />
+
                   <div className="space-y-2">
                     <Label className="text-xs uppercase tracking-wider text-ink-soft">
                       {t('companies.emailDialog.resume')}

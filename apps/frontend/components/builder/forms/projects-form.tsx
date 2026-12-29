@@ -28,11 +28,7 @@ interface ProjectsFormProps {
   outputLanguage: string;
 }
 
-export const ProjectsForm: React.FC<ProjectsFormProps> = ({
-  data,
-  onChange,
-  outputLanguage,
-}) => {
+export const ProjectsForm: React.FC<ProjectsFormProps> = ({ data, onChange, outputLanguage }) => {
   const { t } = useTranslations();
   const [dialogOpen, setDialogOpen] = React.useState(false);
 

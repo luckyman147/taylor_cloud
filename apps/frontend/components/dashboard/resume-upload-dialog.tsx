@@ -27,6 +27,9 @@ import { retryProcessing } from '@/lib/api/resume';
 interface ResumeUploadDialogProps {
   trigger?: React.ReactNode;
   onUploadComplete?: (resumeId: string) => void;
+  /** Upload stored but AI parse failed (e.g. no provider yet) — onboarding
+   *  uses this to route straight to the LLM step with the resume kept. */
+  onProcessingFailed?: (resumeId: string) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   defaultAsMaster?: boolean;
@@ -42,6 +45,7 @@ const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
 export function ResumeUploadDialog({
   trigger,
   onUploadComplete,
+  onProcessingFailed,
   open: controlledOpen,
   onOpenChange,
   defaultAsMaster,
@@ -135,6 +139,7 @@ export function ResumeUploadDialog({
           : t('dashboard.uploadDialog.success');
         if (processingFailed) {
           // Keep dialog open on failure so users can retry processing.
+          onProcessingFailed?.(data.resume_id);
           setUploadFeedback({
             type: 'error',
             message: t('dashboard.uploadDialog.parsingFailedKeepOpen'),

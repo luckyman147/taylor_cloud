@@ -31,7 +31,13 @@ class EvaluationResult:
 
 def _get_eval_model():
     """Get a DeepEval-compatible model instance using the app's LLM provider."""
-    from deepeval.models import DeepEvalBaseLLM
+    try:
+        from deepeval.models import DeepEvalBaseLLM
+    except ImportError as e:
+        raise ImportError(
+            "deepeval is not installed — run `uv sync --extra eval` to enable "
+            "DEEPEVAL_ENABLED"
+        ) from e
 
     class _Wrapper(DeepEvalBaseLLM):
         def __init__(self):
@@ -77,15 +83,21 @@ def _run_metrics_sync(
     threshold: float,
 ) -> EvaluationResult:
     """Run DeepEval metrics synchronously (called in a thread)."""
-    from deepeval.test_case import LLMTestCase
-    from deepeval.metrics import (
-        AnswerRelevancyMetric,
-        FaithfulnessMetric,
-        HallucinationMetric,
-        BiasMetric,
-        GEval,
-    )
-    from deepeval.test_case.llm_test_case import SingleTurnParams
+    try:
+        from deepeval.test_case import LLMTestCase
+        from deepeval.metrics import (
+            AnswerRelevancyMetric,
+            FaithfulnessMetric,
+            HallucinationMetric,
+            BiasMetric,
+            GEval,
+        )
+        from deepeval.test_case.llm_test_case import SingleTurnParams
+    except ImportError as e:
+        raise ImportError(
+            "deepeval is not installed — run `uv sync --extra eval` to enable "
+            "DEEPEVAL_ENABLED"
+        ) from e
 
     model = _get_eval_model()
     result = EvaluationResult(errors=[])

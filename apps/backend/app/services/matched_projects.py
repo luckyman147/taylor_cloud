@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.config_cache import get_content_language
-from app.llm import complete_json, get_llm_config
+from app.llm import complete_json, get_llm_config, is_llm_configured
 from app.prompts import MATCHED_PROJECTS_PROMPT, get_language_name
 
 logger = logging.getLogger(__name__)
@@ -53,11 +53,7 @@ class MatchedProject:
 
 def _llm_configured() -> bool:
     """Whether an LLM is available for bullet generation."""
-    try:
-        config = get_llm_config()
-        return bool(config.api_key) or config.provider in ("ollama", "openai_compatible")
-    except Exception:
-        return False
+    return is_llm_configured()
 
 
 def _output_language() -> str:

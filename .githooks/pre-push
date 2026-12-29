@@ -15,7 +15,9 @@
 #
 # Notes:
 #  - Both checks always run so you see ALL failures, not just the first.
-#  - The backend suite is ~8s and makes NO network/LLM calls (evals are opt-in).
+#  - The backend suite needs a running PostgreSQL (`docker compose up -d
+#    postgres` from the repo root; shared resume_matcher_test DB, ~19 min full
+#    run) and makes NO network/LLM calls (evals are opt-in).
 #  - The frontend vitest suite runs only when Node is on PATH (git hooks may run
 #    without nvm's node); a full `tsc`/`next build` is intentionally NOT run here.
 

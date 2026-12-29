@@ -102,9 +102,10 @@ export async function fetchGitHubAuthUrl(): Promise<{ url: string | null; error?
 
 export async function githubCallback(
   code?: string,
-  token?: string
+  token?: string,
+  state?: string
 ): Promise<{ authenticated: boolean; user?: string; message: string }> {
-  const res = await apiPost('/github/github/callback', { code, token });
+  const res = await apiPost('/github/github/callback', { code, token, state });
   if (!res.ok) {
     const data = await res.json();
     throw new Error(data.detail || 'GitHub authentication failed');
@@ -116,6 +117,32 @@ export async function githubCallback(
 export async function disconnectGitHub(): Promise<void> {
   await apiPost('/github/github/disconnect', {});
   invalidateGitHubCache();
+}
+
+export interface GitHubConfig {
+  client_id: string;
+  has_client_secret: boolean;
+}
+
+export interface GitHubConfigUpdate {
+  client_id?: string;
+  client_secret?: string;
+}
+
+export async function fetchGitHubConfig(): Promise<GitHubConfig> {
+  const res = await apiFetch('/github/config');
+  if (!res.ok) throw new Error('Failed to fetch GitHub configuration');
+  return res.json();
+}
+
+export async function updateGitHubConfig(data: GitHubConfigUpdate): Promise<GitHubConfig> {
+  const res = await apiFetch('/github/config', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error('Failed to update GitHub configuration');
+  return res.json();
 }
 
 export async function fetchGitHubRepos(): Promise<GitHubReposResponse> {
@@ -207,9 +234,7 @@ export async function disconnectMCPServer(serverId: string): Promise<void> {
   await apiPost(`/mcp/servers/${serverId}/disconnect`, {});
 }
 
-export async function fetchMCPServerHealth(
-  serverId: string
-): Promise<{
+export async function fetchMCPServerHealth(serverId: string): Promise<{
   server_id: string;
   health_score: number;
   healthy: boolean;
@@ -249,9 +274,7 @@ export async function discoverMCPTools(): Promise<{
   return res.json();
 }
 
-export async function testMCPServer(
-  serverId: string
-): Promise<{
+export async function testMCPServer(serverId: string): Promise<{
   success: boolean;
   latency_ms: number;
   error?: string;

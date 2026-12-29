@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Smartphone, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { fetchJobs, deleteJob, type MobileJob } from '@/lib/api/jobs';
+import { lsSet } from '@/lib/storage';
 
 const MOBILE_SOURCE_META: Record<string, { label: string; color: string; bg: string }> = {
   linkedin: { label: 'LinkedIn', color: 'border-blue-600 text-blue-600', bg: 'bg-primary/5' },
@@ -53,7 +54,7 @@ export function PhoneJobsCard() {
 
   const handleTailor = (job: MobileJob) => {
     const jdText = `[${job.title ?? 'Untitled'}] ${job.company ?? 'Unknown Company'}\n\nLocation: ${job.location ?? 'Remote'}`;
-    localStorage.setItem('pending_job_description', jdText);
+    lsSet('pending_job_description', jdText);
     window.open('/tailor', '_blank');
   };
 
@@ -121,7 +122,9 @@ export function PhoneJobsCard() {
                         {job.title ?? 'Untitled'}
                       </span>
                     </td>
-                    <td className="py-2.5 pr-3 text-ink-soft line-clamp-1">{job.company ?? '---'}</td>
+                    <td className="py-2.5 pr-3 text-ink-soft line-clamp-1">
+                      {job.company ?? '---'}
+                    </td>
                     <td className="py-2.5 pr-3 text-ink-soft line-clamp-1 hidden md:table-cell">
                       {job.location ?? '---'}
                     </td>

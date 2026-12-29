@@ -31,7 +31,8 @@
     "unknown": "未知",
     "keysCleared": "API密钥已成功清除",
     "databaseReset": "数据库已成功重置",
-    "popupBlocked": "弹窗被阻止。请允许弹窗或手动打开此链接：{url}"
+    "popupBlocked": "弹窗被阻止。请允许弹窗或手动打开此链接：{url}",
+    "done": "完成"
   },
   "home": {
     "brandLine1": "简历",
@@ -123,6 +124,7 @@
     "createAndPreview": "创建与预览",
     "unsavedDraft": "未保存草稿",
     "personalInfo": "个人信息",
+    "chooseFromProfile": "Choose from Profile",
     "summary": "个人简介",
     "experience": "工作经历",
     "education": "教育背景",
@@ -262,14 +264,14 @@
         "experience": "工作经历",
         "projects": "项目经历",
         "skills": "技术技能",
+        "summary": "专业摘要",
         "noItemsSelected": "请至少选择一个项目",
         "noItemsAvailable": "没有可重新生成的项目。请先添加经验、项目、技能或摘要。",
         "itemCount": {
           "one": "{count} 条",
           "other": "{count} 条"
         },
-        "continueButton": "继续",
-        "summary": "专业摘要"
+        "continueButton": "继续"
       },
       "instructionDialog": {
         "title": "您想要改进什么？",
@@ -314,10 +316,10 @@
       "aboutTitle": "关于 JD 匹配",
       "aboutDescription": "该视图用于展示简历与职位描述（JD）的匹配程度。职位描述中的关键词会在简历中以黄色高亮，帮助你快速查看已覆盖的技能与术语。",
       "highlightedKeywordsTitle": "高亮关键词",
+      "highlightedKeywordsDescriptionTemplate": "被标记为__COLOR__的词同时出现在职位描述与简历中。匹配度越高，通常意味着与岗位要求的契合度更好。",
       "highlightedKeywordsDescriptionPrefix": "被标记为",
       "highlightColor": "黄色",
       "highlightedKeywordsDescriptionSuffix": "的词同时出现在职位描述与简历中。匹配度越高，通常意味着与岗位要求的契合度更好。",
-      "highlightedKeywordsDescriptionTemplate": "被标记为__COLOR__的词同时出现在职位描述与简历中。匹配度越高，通常意味着与岗位要求的契合度更好。",
       "tipsTitle": "提示",
       "tips": {
         "items": {
@@ -470,47 +472,6 @@
         "red": "红色",
         "custom": "自定义"
       },
-      "pageSize": "纸张尺寸",
-      "margins": "页边距（mm）",
-      "margin": {
-        "top": "上",
-        "bottom": "下",
-        "left": "左",
-        "right": "右"
-      },
-      "spacing": "间距",
-      "spacingSection": "板块",
-      "spacingItems": "条目",
-      "spacingLines": "行距",
-      "paddingTop": "顶部内边距",
-      "paddingRight": "右侧内边距",
-      "paddingBottom": "底部内边距",
-      "paddingLeft": "左侧内边距",
-      "fontSize": "字号",
-      "baseFontSize": "正文",
-      "headerScale": "标题",
-      "headerFontFamily": "标题字体",
-      "bodyFontFamily": "正文字体",
-      "fontNames": {
-        "serif": "衬线",
-        "sans": "无衬线",
-        "mono": "等宽",
-        "timesRoman": "Times"
-      },
-      "options": "选项",
-      "compactMode": "紧凑模式",
-      "contactIcons": "联系方式图标",
-      "effectiveOutput": "生效预览",
-      "effectiveMargins": "页边距（mm）：上{top} 下{bottom} 左{left} 右{right}",
-      "effectiveSectionGap": "板块间距",
-      "effectiveItemGap": "条目间距",
-      "effectiveLineHeight": "行高",
-      "effectiveBaseFont": "正文字号",
-      "effectiveHeaderScale": "标题缩放",
-      "effectiveHeaderFont": "标题字体",
-      "effectiveBodyFont": "正文字体",
-      "compactHint": "紧凑模式会收紧间距与行高；页边距与正文字号保持不变。",
-      "resetDefaults": "恢复默认设置",
       "dateFormat": "Date Format",
       "dateFormats": {
         "short": "Short name (Sep 2020)",
@@ -539,7 +500,37 @@
         "mm": "Millimeters (mm)",
         "percent": "Percent of page"
       },
+      "pageSize": "纸张尺寸",
+      "margins": "页边距（mm）",
+      "margin": {
+        "top": "上",
+        "bottom": "下",
+        "left": "左",
+        "right": "右"
+      },
+      "spacing": "间距",
+      "spacingSection": "板块",
+      "spacingItems": "条目",
+      "spacingLines": "行距",
       "typography": "Typography",
+      "paddingTop": "顶部内边距",
+      "paddingRight": "右侧内边距",
+      "paddingBottom": "底部内边距",
+      "paddingLeft": "左侧内边距",
+      "fontSize": "字号",
+      "baseFontSize": "正文",
+      "headerScale": "标题",
+      "headerFontFamily": "标题字体",
+      "bodyFontFamily": "正文字体",
+      "fontNames": {
+        "serif": "衬线",
+        "sans": "无衬线",
+        "mono": "等宽",
+        "timesRoman": "Times"
+      },
+      "options": "选项",
+      "compactMode": "紧凑模式",
+      "contactIcons": "联系方式图标",
       "bulletMarker": "Bullet Marker",
       "listSeparator": "List Separator",
       "markerOptions": {
@@ -604,7 +595,18 @@
       },
       "borderEnabled": "Show",
       "ptUnit": "pt",
+      "effectiveOutput": "生效预览",
+      "effectiveMargins": "页边距（mm）：上{top} 下{bottom} 左{left} 右{right}",
+      "effectiveSectionGap": "板块间距",
+      "effectiveItemGap": "条目间距",
+      "effectiveLineHeight": "行高",
       "effectiveListLineHeight": "List Line Height",
+      "effectiveBaseFont": "正文字号",
+      "effectiveHeaderScale": "标题缩放",
+      "effectiveHeaderFont": "标题字体",
+      "effectiveBodyFont": "正文字体",
+      "compactHint": "紧凑模式会收紧间距与行高；页边距与正文字号保持不变。",
+      "resetDefaults": "恢复默认设置",
       "workShowBy": "Show work experience by",
       "workDatesBy": "Show dates by",
       "workLocationBy": "Show location by",
@@ -661,26 +663,6 @@
       "jdMatchAnalysis": "JD 匹配分析",
       "interviewPrep": "面试准备"
     },
-    "alerts": {
-      "saveNotAvailable": "仅在编辑现有简历时可保存。",
-      "saveFailed": "保存简历失败，请重试。",
-      "saveAsMasterSuccess": "已另存为主简历",
-      "saveAsMasterFailed": "另存为主简历失败，请重试。",
-      "coverLetterSaveSuccess": "求职信已保存",
-      "outreachSaveSuccess": "联系邮件已保存",
-      "downloadSuccess": "简历已下载",
-      "reloadFailed": "变更已应用，但重新加载简历失败。请刷新页面。",
-      "downloadNotAvailable": "仅已保存的简历可下载。",
-      "downloadFailed": "下载简历失败，请重试。",
-      "coverLetterSaveFailed": "保存求职信失败，请重试。",
-      "coverLetterDownloadRequiresResume": "请先保存简历再下载求职信。",
-      "coverLetterMissing": "暂无求职信内容。请在设置中启用求职信生成并完成一次简历定制。",
-      "coverLetterDownloadFailed": "下载求职信失败：{error}",
-      "outreachSaveFailed": "保存联系邮件失败，请重试。",
-      "coverLetterGenerateFailed": "生成求职信失败：{error}",
-      "outreachGenerateFailed": "生成联系邮件失败：{error}",
-      "interviewPrepGenerateFailed": "生成面试准备失败：{error}"
-    },
     "editorModes": {
       "design": "Design",
       "content": "Content"
@@ -720,6 +702,26 @@
       "saveAsMasterConfirmTitle": "另存为主简历？",
       "saveAsMasterConfirmDescription": "此简历将成为定制未来求职申请的基础。其他主简历将保留。",
       "saveAsMasterConfirmLabel": "另存为主简历"
+    },
+    "alerts": {
+      "saveNotAvailable": "仅在编辑现有简历时可保存。",
+      "saveFailed": "保存简历失败，请重试。",
+      "saveAsMasterSuccess": "已另存为主简历",
+      "saveAsMasterFailed": "另存为主简历失败，请重试。",
+      "coverLetterSaveSuccess": "求职信已保存",
+      "outreachSaveSuccess": "联系邮件已保存",
+      "downloadSuccess": "简历已下载",
+      "reloadFailed": "变更已应用，但重新加载简历失败。请刷新页面。",
+      "downloadNotAvailable": "仅已保存的简历可下载。",
+      "downloadFailed": "下载简历失败，请重试。",
+      "coverLetterSaveFailed": "保存求职信失败，请重试。",
+      "coverLetterDownloadRequiresResume": "请先保存简历再下载求职信。",
+      "coverLetterMissing": "暂无求职信内容。请在设置中启用求职信生成并完成一次简历定制。",
+      "coverLetterDownloadFailed": "下载求职信失败：{error}",
+      "outreachSaveFailed": "保存联系邮件失败，请重试。",
+      "coverLetterGenerateFailed": "生成求职信失败：{error}",
+      "outreachGenerateFailed": "生成联系邮件失败：{error}",
+      "interviewPrepGenerateFailed": "生成面试准备失败：{error}"
     },
     "projectsDialog": {
       "title": "从个人资料添加项目",
@@ -1177,7 +1179,184 @@
       "saveFailed": "无法保存电子邮件设置。",
       "invalidPort": "端口号无效。",
       "togglePasswordVisibility": "切换应用密码可见性"
+    },
+    "security": {
+      "title": "安全",
+      "password": {
+        "title": "密码",
+        "current": "当前密码",
+        "new": "新密码",
+        "code": "验证码",
+        "change": "修改密码",
+        "changed": "密码已修改，其他会话已退出。"
+      },
+      "twoFa": {
+        "title": "两步验证",
+        "disabledDesc": "使用 Google Authenticator 或 Authy 等验证器应用保护你的账号。",
+        "enable": "启用 2FA",
+        "scan": "用验证器应用扫描二维码，然后输入它显示的验证码。",
+        "manualKey": "无法扫描？手动输入此密钥",
+        "verifyCode": "验证码",
+        "activate": "启用",
+        "enabledDesc": "你的账号已启用两步验证。",
+        "recoveryCodes": "恢复代码",
+        "recoveryRemaining": "还有 {count} 个未使用的恢复代码。",
+        "newRecovery": "生成新的恢复代码",
+        "generate": "生成",
+        "disable": "停用 2FA",
+        "confirmDisable": "停用 2FA",
+        "codesWarning": "请妥善保存 — 每个代码只能使用一次，且不会再次显示。",
+        "copy": "复制",
+        "copied": "已复制",
+        "done": "我已保存",
+        "disabled": "两步验证已关闭。",
+        "clockHint": "验证码每 30 秒刷新一次。如果一直失败，请确保设备时钟为自动设置。",
+        "startOver": "重新开始（新二维码）"
+      },
+      "sessions": {
+        "title": "活跃会话",
+        "current": "当前设备",
+        "signOut": "退出登录",
+        "revoke": "退出登录",
+        "empty": "没有其他活跃会话。",
+        "issuedAt": "登录于 {date}",
+        "unknownDevice": "未知设备"
+      }
+    },
+    "github": {
+      "title": "GitHub 集成",
+      "description": "连接您的 GitHub 账号并配置 OAuth 应用程序凭据以集成代码仓库。",
+      "connectionTitle": "GitHub 连接",
+      "connectionDesc": "绑定您的 GitHub 账号以访问仓库并同步数据。",
+      "connectedAs": "已连接为 @{user}",
+      "disconnected": "未连接",
+      "disconnect": "断开连接",
+      "connectOAuth": "使用 GitHub 连接",
+      "patPlaceholder": "或输入个人访问令牌 (PAT)...",
+      "connectPat": "使用 PAT 连接",
+      "oauthAppTitle": "GitHub OAuth 应用",
+      "oauthAppDesc": "如需使用您自己的 OAuth 客户端，请提供自定义 GitHub OAuth 应用凭据。",
+      "callbackUrl": "授权回调 URL",
+      "clientId": "客户端 ID (Client ID)",
+      "clientSecret": "客户端密钥 (Client Secret)",
+      "secretSaved": "•••••••• (密钥已保存)",
+      "copy": "复制",
+      "copied": "已复制"
+    },
+    "linkedin": {
+      "title": "LinkedIn 会话",
+      "description": "粘贴 LinkedIn 浏览器 Cookie，求职搜索即可使用你的 LinkedIn 会话。Cookie 加密存储，不会再次显示。",
+      "configured": "会话已配置",
+      "notConfigured": "未配置会话",
+      "updatedAt": "更新于 {date}",
+      "unlink": "解除关联",
+      "howTo": "登录 linkedin.com 后打开 DevTools → Application → Cookies，复制 li_at 和 JSESSIONID 的值。",
+      "liAtLabel": "li_at Cookie",
+      "liAtPlaceholder": "粘贴 li_at Cookie 值",
+      "jsessionidLabel": "JSESSIONID Cookie（可选）",
+      "jsessionidPlaceholder": "粘贴 JSESSIONID Cookie 值",
+      "save": "保存会话",
+      "saved": "LinkedIn 会话已保存。",
+      "errors": {
+        "liAtRequired": "需要 li_at Cookie。",
+        "saveFailed": "无法保存 LinkedIn 会话。请检查值后重试。",
+        "unlinkFailed": "无法解除 LinkedIn 会话关联。请重试。"
+      }
+    },
+    "emailAccounts": {
+      "title": "发件人邮箱账户",
+      "description": "配置 Microsoft Outlook、Gmail 或自定义 SMTP 账户以发送电子邮件。",
+      "addAccount": "添加账户",
+      "editAccount": "编辑账户",
+      "deleteAccount": "删除",
+      "makeDefault": "设为默认",
+      "defaultBadge": "默认",
+      "senderAccountLabel": "发件人",
+      "testConnection": "测试连接",
+      "testing": "测试中...",
+      "connectionSuccess": "连接成功！",
+      "connectionFailed": "连接测试失败",
+      "noAccounts": "尚未配置发件人账户。",
+      "provider": "服务商",
+      "emailAddress": "邮箱地址",
+      "displayName": "显示名称",
+      "password": "密码 / 应用密码",
+      "passwordPlaceholder": "输入密码",
+      "passwordSet": "（未更改）",
+      "smtpHost": "SMTP 主机",
+      "smtpPort": "端口",
+      "saveAccount": "保存账户",
+      "cancel": "取消",
+      "outlookHint": "使用带 STARTTLS 的 Outlook SMTP (smtp-mail.outlook.com:587)。"
     }
+  },
+  "emailSignature": {
+    "label": "邮件签名 (HTML)",
+    "placeholder": "<p><strong>您的姓名</strong><br>职位<br><a href=\"https://yoursite.com\">网站</a></p>",
+    "hint": "可选。发送时附加到外发邮件的 HTML 部分。纯文本客户端会收到简化版本。留空则使用自动联系方式行。",
+    "preview": "预览",
+    "tooLong": "签名过长（最多 {count} 个字符）。请在 HTML 标签页中缩短。",
+    "modes": {
+      "visual": "可视化",
+      "html": "HTML"
+    },
+    "form": {
+      "name": "姓名",
+      "title": "职位",
+      "company": "公司",
+      "phone": "电话",
+      "email": "邮箱",
+      "website": "网站",
+      "linkedin": "LinkedIn",
+      "color": "强调色",
+      "layout": {
+        "label": "布局",
+        "stacked": "堆叠",
+        "inline": "单行",
+        "table": "两栏"
+      },
+      "generate": "生成",
+      "fromProfile": "从资料填充",
+      "details": "联系方式",
+      "seedHint": "身份信息已从职业资料填充 — 只需调整布局和颜色。",
+      "regenerateHint": "输入时预览会更新。填写字段后可切换到 HTML 进行精细编辑。",
+      "styles": "文字样式",
+      "bold": "粗体",
+      "italic": "斜体",
+      "underline": "下划线",
+      "divider": "分隔线",
+      "usePhoto": "头像",
+      "noPhoto": "上传头像后即可用作 logo。",
+      "tagline": "标语",
+      "sections": {
+        "layout": "布局",
+        "style": "样式",
+        "position": "位置与间距"
+      },
+      "photoPosition": {
+        "label": "照片位置",
+        "top": "顶部",
+        "left": "左侧",
+        "right": "右侧"
+      },
+      "align": {
+        "label": "对齐",
+        "left": "左对齐",
+        "center": "居中",
+        "right": "右对齐"
+      },
+      "nameSize": "姓名字号",
+      "photoSize": "照片尺寸",
+      "spacing": {
+        "label": "间距",
+        "compact": "紧凑",
+        "normal": "正常",
+        "relaxed": "宽松"
+      },
+      "padding": "外边距"
+    },
+    "edit": "编辑签名",
+    "title": "邮件签名"
   },
   "resumeViewer": {
     "resumeNotFound": "未找到简历",
@@ -1194,6 +1373,7 @@
     "deleteFailedTitle": "删除失败",
     "errors": {
       "processingFailed": "我们无法读取您的简历。请重试处理，或删除后上传其他文件。",
+      "noProvider": "未连接 AI 服务商，无法解析此简历。请在设置中连接后重试。",
       "stillProcessing": "您的简历仍在处理中。请等待几秒后刷新页面。",
       "notProcessedYet": "简历尚未处理。请使用定制功能生成结构化简历。",
       "noDataAvailable": "没有可用的简历数据。",
@@ -1420,14 +1600,14 @@
       "noJobDescription": "没有职位描述。",
       "notes": "备注",
       "notesPlaceholder": "为此申请添加备注……",
-      "saveNotes": "保存备注",
-      "resumeUnavailable": "所投递的简历已不可用。",
-      "loadFailed": "无法加载此申请。",
-      "editResume": "编辑简历",
       "rejectionReason": "Rejection reason (for AI career insights)",
       "rejectionReasonPlaceholder": "e.g. No direct experience with the required stack",
       "interviewRounds": "Interview rounds",
-      "interviewRoundsPlaceholder": "e.g. 2"
+      "interviewRoundsPlaceholder": "e.g. 2",
+      "saveNotes": "保存备注",
+      "resumeUnavailable": "所投递的简历已不可用。",
+      "loadFailed": "无法加载此申请。",
+      "editResume": "编辑简历"
     },
     "bulk": {
       "selected": "已选择 {count} 项",
@@ -1484,6 +1664,8 @@
       "editHint": "Click to edit",
       "viewDetails": "View details",
       "address": "地址",
+      "city": "城市",
+      "country": "国家",
       "email": "给这家公司发邮件"
     },
     "size": {
@@ -1509,7 +1691,8 @@
       "interviewing": "Interviewing",
       "negotiating": "Negotiating",
       "won": "Won",
-      "lost": "Lost"
+      "lost": "Lost",
+      "trash": "Trash"
     },
     "form": {
       "addTitle": "Add Company",
@@ -1520,6 +1703,8 @@
       "email": "Email",
       "phone": "Phone",
       "address": "Address",
+      "city": "City",
+      "country": "Country",
       "website": "Website",
       "linkedin": "LinkedIn URL",
       "industry": "Industry",
@@ -1531,6 +1716,10 @@
       "none": "None",
       "validation": "Company name is required.",
       "invalidYear": "Year must be between 1600 and 2100.",
+      "companyDescription": "描述",
+      "companyDescriptionPlaceholder": "这家公司是做什么的？留空则从网站获取。",
+      "descriptionOrWebsite": "添加描述或网站 — 我们会自动从网站获取描述。",
+      "autoFetchHint": "留空？我们会从网站获取一次描述 — 随时可编辑。",
       "failed": "Could not save the company.",
       "save": "Save Changes",
       "submit": "Add Company"
@@ -1553,6 +1742,9 @@
       "clearFilters": "清除筛选",
       "size": "Size",
       "type": "Type",
+      "address": "地址",
+      "city": "城市",
+      "country": "国家",
       "groupBy": "Group by",
       "groupNone": "No grouping",
       "groupSize": "Company size",
@@ -1563,6 +1755,7 @@
       "sortDateDesc": "最新优先",
       "sortDateAsc": "最早优先",
       "status": "Status",
+      "statusNone": "无状态",
       "columns": "Columns",
       "import": "Import",
       "export": "Export CSV",
@@ -1656,9 +1849,8 @@
     },
     "bulkEmail": {
       "title": "批量邮件",
-      "description": "向 {count} 家公司发送AI生成的个性化邮件。每封邮件都会经过研究和定制。",
+      "description": "向 {count} 家公司发送AI生成的个性化邮件。每封邮件都会进行定制。",
       "stepConfigure": "配置",
-      "stepResearch": "研究",
       "stepGenerate": "生成",
       "stepPreview": "预览",
       "stepSending": "发送中",
@@ -1666,9 +1858,6 @@
       "instructionLabel": "额外指示",
       "instructionPlaceholder": "例如：提及我5年的经验，100字以内",
       "generateAll": "全部生成",
-      "researchingAll": "正在研究公司...",
-      "researching": "正在研究 {company}...",
-      "researchSources": "找到的来源: {sources}",
       "generating": "正在生成个性化邮件...",
       "sendAll": "全部发送",
       "edit": "编辑",
@@ -1678,8 +1867,6 @@
       "progress": "已发送 {sent} / 共 {total}",
       "done": "所有邮件已发送！",
       "close": "关闭",
-      "research": "研究",
-      "researchSummary": "研究摘要",
       "regen": "重新生成",
       "regenTarget": "重新生成内容",
       "regenBoth": "两者",
@@ -1765,7 +1952,7 @@
     "form": {
       "addTitle": "Add Contact",
       "editTitle": "Edit Contact",
-      "description": "Save the details of a person in your professional network.",
+      "description": "描述",
       "name": "Full name",
       "namePlaceholder": "e.g. Jane Doe",
       "company": "Company",
@@ -1782,7 +1969,6 @@
       "save": "Save Changes",
       "submit": "Add Contact",
       "email": "Email",
-      "description": "描述",
       "descriptionPlaceholder": "关于此联系人的可选备注…",
       "linkedinUrl": "LinkedIn URL",
       "linkedinUrlPlaceholder": "https://linkedin.com/in/…",
@@ -1915,6 +2101,14 @@
   "profile": {
     "title": "My Profile",
     "subtitle": "Your personal career memory, skill ROI and AI career advisor.",
+    "avatar": {
+      "upload": "Upload avatar",
+      "alt": "Profile avatar",
+      "hint": "JPG, PNG or WebP. Max 5 MB.",
+      "remove": "Remove",
+      "tooLarge": "Image must be under 5 MB.",
+      "invalidType": "Please select an image file."
+    },
     "header": {
       "sourceFrom": "来自简历"
     },
@@ -1958,6 +2152,7 @@
       "noDescription": "无描述",
       "showReadme": "显示 README",
       "hideReadme": "隐藏 README",
+      "readme": "README",
       "connectTitle": "连接 GitHub"
     },
     "tabs": {
@@ -2023,7 +2218,9 @@
     },
     "import": {
       "previewTitle": "预览导入的个人资料",
-      "confirm": "确认导入"
+      "confirm": "确认导入",
+      "llmNotConfigured": "此操作无法继续。请先设置您的 LLM 提供商。",
+      "goToSettings": "前往设置 → AI"
     },
     "skills": {
       "title": "Skills",
@@ -2031,7 +2228,7 @@
       "searchPlaceholder": "搜索技能",
       "noResults": "没有与搜索匹配的技能。",
       "alreadyExists": "该技能已存在于你的档案中。",
-      "duplicateWarning": "\u201c{name}\u201d 已存在于你的资料中。你可以从下方列表中编辑它。",
+      "duplicateWarning": "“{name}” 已存在于你的资料中。你可以从下方列表中编辑它。",
       "add": "Add skill",
       "edit": "Edit skill",
       "delete": "Delete skill",
@@ -2082,6 +2279,12 @@
       "description": "Which skills are worth learning next? The ROI engine scores skills against your saved job descriptions using demand, salary impact, learning effort and what you already know.",
       "refresh": "Refresh",
       "getAdvice": "Ask AI what to learn",
+      "suggestProjects": "Suggest Projects",
+      "projectIdeas": "Project Ideas",
+      "projectIdeasDescription": "AI-generated project ideas to strengthen your portfolio, based on your skills and career goals.",
+      "projectIdeasLoading": "Generating project ideas…",
+      "projectIdeasContextLabel": "What kind of projects interest you?",
+      "projectIdeasContextPlaceholder": "e.g. AI tools, open-source, full-stack apps, mobile games…",
       "skill": "Skill",
       "jobsUnlocked": "Jobs unlocked",
       "salaryImpact": "Salary impact",
@@ -2117,7 +2320,9 @@
       "difficulty": "难度",
       "difficultyEasy": "简单",
       "difficultyMedium": "中等",
-      "difficultyHard": "困难"
+      "difficultyHard": "困难",
+      "saveAsFuture": "Save as Future Project",
+      "saved": "Saved"
     },
     "market": {
       "title": "市场定位",
@@ -2160,6 +2365,12 @@
         "q2": "Which skill should I learn next?",
         "q3": "How can I improve my interview-to-accepted rate?",
         "q4": "What salary should I target?"
+      },
+      "confirm": {
+        "pendingAction": "Tool Execution Confirmation Required",
+        "execute": "Confirm & Execute",
+        "cancel": "Cancel",
+        "arguments": "Show Arguments"
       }
     },
     "education": {
@@ -2214,7 +2425,23 @@
       "search": "搜索项目…",
       "noResults": "没有匹配的项目。",
       "repoSearch": "搜索仓库…",
-      "noRepoResults": "没有匹配的仓库。"
+      "noRepoResults": "没有匹配的仓库。",
+      "status": {
+        "label": "Status",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "statusFilter": {
+        "all": "All",
+        "completed": "Completed",
+        "in_progress": "In Progress",
+        "future": "Future"
+      },
+      "attachments": "Attachments",
+      "uploadAttachment": "Upload file",
+      "selected": "{count} selected",
+      "bulkDelete": "Delete {count}"
     },
     "achievements": {
       "title": "成就",
@@ -2338,6 +2565,11 @@
       "agent": "代理",
       "search": "搜索"
     },
+    "skill": {
+      "coach": "职业教练",
+      "recruiter": "招聘人员",
+      "resumeAnalyst": "简历分析师"
+    },
     "confirm": {
       "pendingAction": "待执行操作",
       "execute": "执行",
@@ -2358,11 +2590,186 @@
       "info": "信息",
       "audit": "审核",
       "stats": "统计"
+    }
+  },
+  "onboarding": {
+    "stepOf": "第 {current} 步，共 {total} 步",
+    "skip": "跳过设置",
+    "welcome": {
+      "kicker": "开始吧",
+      "title": "欢迎使用 Taylor",
+      "description": "导入你的 CV 或 LinkedIn 资料，一步生成主简历并补全个人资料——也可以手动填写。",
+      "saveContinue": "保存并继续",
+      "skipStep": "跳过此步",
+      "cv": {
+        "kicker": "CV 文件",
+        "title": "导入你的 CV",
+        "description": "上传 PDF、DOC 或 DOCX 简历。Taylor 会解析它并补全你的资料与主简历。",
+        "action": "上传 CV"
+      },
+      "linkedin": {
+        "kicker": "LinkedIn",
+        "title": "从 LinkedIn 导入",
+        "description": "打开你的 LinkedIn 主页 → 更多（…）→ 存储为 PDF，然后在此上传导出的 PDF。",
+        "action": "上传 LinkedIn PDF"
+      },
+      "llmNotice": "请先上传文件——接下来你会连接 AI 服务商，连接完成后 CV 会自动开始解析。",
+      "manualLink": "或手动填写你的资料",
+      "importedBanner": "CV 已导入——你的资料已补全。请检查下方信息。"
     },
-    "skill": {
-      "coach": "职业教练",
-      "recruiter": "招聘人员",
-      "resumeAnalyst": "简历分析师"
+    "llm": {
+      "kicker": "AI 服务商",
+      "title": "连接你的 LLM 服务商",
+      "description": "Taylor 使用你的模型来定制简历和回答问题。密钥仅加密保存在本机。",
+      "test": "测试连接",
+      "testOk": "连接正常",
+      "testFailed": "连接失败",
+      "saveContinue": "保存并继续",
+      "keyRequired": "该服务商需要 API 密钥。",
+      "baseUrlRequired": "{provider} 需要填写基础 URL。",
+      "saveFailed": "无法保存服务商设置。",
+      "parseRetryFailed": "服务商已保存，但 CV 解析失败。请检查 API 密钥并测试连接，然后重新保存。",
+      "parsePendingNotice": "你的 CV 已保存——连接服务商后会立即解析。"
+    },
+    "resume": {
+      "kicker": "主简历",
+      "title": "创建你的第一份主简历",
+      "description": "Taylor 的所有输出都基于你的主简历定制，个人资料和技能会从中自动提取。",
+      "seedHint": "上传简历中的字段会覆盖你在上一步填写的内容。",
+      "already": "主简历已就绪 — 个人资料和技能已从中提取。",
+      "uploaded": "简历已上传 — 个人资料和技能已提取。",
+      "continue": "继续"
+    },
+    "integrations": {
+      "kicker": "可选连接",
+      "title": "连接 Gmail 与 GitHub",
+      "description": "两者均可选 — 现在连接，或跳过直接完成设置。",
+      "gmailTitle": "Gmail",
+      "gmailDescription": "收发外联邮件。使用 Gmail 应用专用密码。",
+      "gmailSave": "保存 Gmail",
+      "gmailSaved": "已保存",
+      "gmailEmailRequired": "请输入你的 Gmail 地址。",
+      "githubTitle": "GitHub",
+      "githubDescription": "将你的仓库导入「个人资料 → 项目」。",
+      "githubConnected": "已连接",
+      "githubImported": "仓库已导入。",
+      "finish": "完成设置"
+    },
+    "done": {
+      "kicker": "全部就绪",
+      "title": "设置完成",
+      "description": "现在可以开始定制简历了。之后可随时在「设置」中修改。",
+      "profile": "关于你",
+      "llm": "AI 服务商",
+      "resume": "主简历",
+      "gmail": "Gmail",
+      "github": "GitHub",
+      "configured": "已配置",
+      "skipped": "已跳过",
+      "goDashboard": "前往控制台"
+    },
+    "settings": {
+      "runAgain": "重新运行设置",
+      "runAgainHint": "重新运行引导设置：服务商、主简历与连接。"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "登录",
+      "subtitle": "欢迎回来 — 登录以继续。",
+      "lastUsed": "上次使用",
+      "identifier": "邮箱或用户名",
+      "identifierPlaceholder": "you@example.com",
+      "password": "密码",
+      "submit": "登录",
+      "noAccount": "还没有账号？",
+      "createAccount": "立即创建",
+      "or": "或",
+      "continueWithGoogle": "使用 Google 继续",
+      "invalidCredentials": "凭据无效",
+      "togglePasswordVisibility": "显示或隐藏密码",
+      "googleNotConfigured": "此服务器尚未配置 Google 登录。",
+      "needsVerification": "请先验证您的邮箱地址再登录。",
+      "continueWithGithub": "通过 GitHub 继续",
+      "continueWithLinkedin": "通过 LinkedIn 继续",
+      "githubNotConfigured": "此服务器尚未配置 GitHub 登录。",
+      "linkedinNotConfigured": "此服务器尚未配置 LinkedIn 登录。"
+    },
+    "register": {
+      "title": "创建账号",
+      "subtitle": "使用 Taylor 跟踪并定制你的投递。",
+      "email": "邮箱",
+      "username": "用户名",
+      "usernameHint": "3–32 个字符：小写字母、数字和下划线",
+      "password": "密码",
+      "passwordHint": "至少 12 个字符",
+      "confirmPassword": "确认密码",
+      "submit": "创建账号",
+      "haveAccount": "已经有账号了？",
+      "signIn": "登录",
+      "conflict": "该邮箱或用户名已存在",
+      "passwordMismatch": "两次输入的密码不一致",
+      "verificationTitle": "请查收邮件",
+      "verificationBody": "我们已向 {email} 发送了验证链接。打开链接即可激活您的账户。",
+      "backToLogin": "返回登录"
+    },
+    "resend": {
+      "button": "重新发送邮件",
+      "sent": "如果该地址尚未验证，我们刚刚已发送新的邮件。"
+    },
+    "verifyEmail": {
+      "title": "邮箱验证",
+      "verifying": "正在验证您的邮箱地址…",
+      "successTitle": "邮箱已验证",
+      "successBody": "您的账户已激活 — 现在可以登录了。",
+      "signIn": "登录",
+      "invalid": "此验证链接无效或已过期。",
+      "missing": "此验证链接不完整。",
+      "failed": "验证失败 — 请重试。"
+    },
+    "twoFa": {
+      "title": "两步验证",
+      "subtitle": "输入验证器应用中的 6 位验证码，或一个恢复代码。",
+      "code": "验证码",
+      "codePlaceholder": "123456",
+      "submit": "验证",
+      "invalidCode": "验证码无效",
+      "backToLogin": "返回登录"
+    },
+    "errors": {
+      "rateLimited": "尝试次数过多 — 请稍候再试。",
+      "generic": "出了点问题，请重试。",
+      "network": "无法连接到服务器。",
+      "invalidCredentials": "凭据无效"
+    },
+    "session": {
+      "signOut": "退出登录"
+    },
+    "brand": {
+      "headline": "从草稿到回复，每份申请都有记录。",
+      "body": "上传一份主简历，针对每个职位定制，并跟进公司、联系人和面试。",
+      "note": "本地运行 — 数据保留在本机。"
+    },
+    "google": {
+      "invalid_state": "无法验证 Google 登录，请重试。",
+      "exchange_failed": "Google 登录失败，请重试。",
+      "no_email": "该 Google 账号没有邮箱地址。",
+      "link_required": "没有账号匹配该 Google 邮箱。请先用密码登录。",
+      "provision_failed": "无法通过 Google 创建账号，请重试。"
+    },
+    "github": {
+      "invalid_state": "无法验证 GitHub 登录会话，请重试。",
+      "exchange_failed": "GitHub 登录失败，请重试。",
+      "no_email": "该 GitHub 账号没有电子邮箱。",
+      "link_required": "未找到与此 GitHub 邮箱匹配的账号。请先使用密码登录。",
+      "provision_failed": "无法根据 GitHub 资料创建账号，请重试。"
+    },
+    "linkedin": {
+      "invalid_state": "无法验证 LinkedIn 登录会话，请重试。",
+      "exchange_failed": "LinkedIn 登录失败，请重试。",
+      "no_email": "该 LinkedIn 账号没有电子邮箱。",
+      "link_required": "未找到与此 LinkedIn 邮箱匹配的账号。请先使用密码登录。",
+      "provision_failed": "无法根据 LinkedIn 资料创建账号，请重试。"
     }
   }
 }

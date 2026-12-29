@@ -1,12 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TagInput } from '@/components/ui/tag-input';
-import { Plus, Trash2, Layers, List } from 'lucide-react';
+import { Plus, Trash2, Layers, List, User } from 'lucide-react';
 import { AdditionalInfo, SkillGroup } from '@/components/dashboard/resume-component';
+import { AddSkillsDialog } from '../add-skills-dialog';
 import { useTranslations } from '@/lib/i18n';
 
 interface SkillsFormProps {
@@ -18,6 +19,8 @@ type SkillsMode = 'list' | 'grouped';
 
 export const SkillsForm: React.FC<SkillsFormProps> = ({ data, onChange }) => {
   const { t } = useTranslations();
+
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const technicalSkills = data.technicalSkills ?? [];
   const skillGroups = data.skillGroups ?? [];
@@ -81,6 +84,52 @@ export const SkillsForm: React.FC<SkillsFormProps> = ({ data, onChange }) => {
     });
   };
 
+  const handleAddFromProfile = (newSkills: Array<{ name: string; category: string | null }>) => {
+    if (mode === 'list') {
+      const existing = new Set(technicalSkills.map((s) => s.toLowerCase()));
+      const toAdd = newSkills.filter((s) => !existing.has(s.name.toLowerCase()));
+      if (toAdd.length === 0) return;
+      onChange({
+        ...data,
+        technicalSkills: [...technicalSkills, ...toAdd.map((s) => s.name)],
+        skillGroups: [],
+      });
+    } else {
+      const allSkills = skillGroups.flatMap((g) => g.skills);
+      const existing = new Set(allSkills.map((s) => s.toLowerCase()));
+      const toAdd = newSkills.filter((s) => !existing.has(s.name.toLowerCase()));
+      if (toAdd.length === 0) return;
+
+      const groupedByCategory = new Map<string, string[]>();
+      for (const skill of toAdd) {
+        const category = skill.category?.trim() || '';
+        if (!groupedByCategory.has(category)) groupedByCategory.set(category, []);
+        groupedByCategory.get(category)!.push(skill.name);
+      }
+
+      const updatedGroups = [...skillGroups];
+      for (const [category, skillNames] of groupedByCategory) {
+        const matchIndex = updatedGroups.findIndex(
+          (g) => g.name.trim().toLowerCase() === category.toLowerCase()
+        );
+        if (matchIndex >= 0) {
+          updatedGroups[matchIndex] = {
+            ...updatedGroups[matchIndex],
+            skills: [...updatedGroups[matchIndex].skills, ...skillNames],
+          };
+        } else {
+          updatedGroups.push({ name: category, skills: skillNames });
+        }
+      }
+
+      onChange({
+        ...data,
+        technicalSkills: updatedGroups.flatMap((g) => g.skills),
+        skillGroups: updatedGroups,
+      });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <p className=" text-xs uppercase tracking-wider text-primary">
@@ -107,6 +156,16 @@ export const SkillsForm: React.FC<SkillsFormProps> = ({ data, onChange }) => {
         >
           <Layers className="w-4 h-4 mr-2" />
           {t('builder.skillsForm.groupedMode')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setDialogOpen(true)}
+          className="rounded-lg border-ink hover:bg-primary hover:text-white transition-colors"
+        >
+          <User className="w-4 h-4 mr-2" />
+          {t('builder.skillsForm.addFromProfile')}
         </Button>
       </div>
 
@@ -177,6 +236,13 @@ export const SkillsForm: React.FC<SkillsFormProps> = ({ data, onChange }) => {
           </Button>
         </div>
       )}
+
+      <AddSkillsDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onAdd={handleAddFromProfile}
+        existingSkills={mode === 'list' ? technicalSkills : skillGroups.flatMap((g) => g.skills)}
+      />
     </div>
   );
 };

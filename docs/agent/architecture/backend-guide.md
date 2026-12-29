@@ -24,7 +24,8 @@ apps/backend/app/
 ├── models.py       # SQLAlchemy declarative Base + ORM models
 ├── db_engine.py    # SQLite engine/session factories (async + sync) + PRAGMAs
 ├── llm.py          # Multi-provider LLM
-├── routers/        # health, config, resumes, jobs, applications, enrichment
+├── routers/        # health, config, resumes, jobs, applications, enrichment, github
+├── auth/           # Auth pkg: deps (require_user), router, tokens, sessions, google_oauth, verification, totp, backfill
 ├── services/       # parser, improver, cover_letter
 ├── schemas/        # Pydantic models (models.py, applications.py)
 ├── scripts/        # migrate_tinydb_to_sqlite.py (one-time importer)
@@ -49,7 +50,7 @@ await db.create_application(...) / list_applications / bulk_update_applications
 get_api_key_ciphertexts() / replace_api_keys(...)  # sync; encrypted api_keys table
 ```
 
-**Tables:** `resumes`, `jobs`, `improvements`, `applications`, `api_keys` (encrypted).
+**Tables:** `resumes`, `jobs`, `improvements`, `applications`, `api_keys` (encrypted), plus auth tables `users`, `sessions`, `auth_events`, `user_settings` (per-user config block).
 DB file: `data/resume_matcher.db`.
 
 **Two engines, one file:** a module-level **async** engine serves the document tables +
@@ -91,6 +92,8 @@ unique index. Jobs' dynamic pipeline fields (`preview_hash(es)`, `job_keywords`,
 ```
 GET  /api/v1/health              # liveness probe (no LLM call)
 GET  /api/v1/status              # Full status (LLM + DB isolated; 200 on partial failure)
+POST /api/v1/auth/register       # + /login, /verify-email, /resend-verification, /logout
+GET  /api/v1/auth/me             # + /refresh, /rotate, /sessions, /password, /2fa/*, /google/*
 GET/PUT /api/v1/config/llm-api-key            # no longer persists a key
 GET/POST/DELETE /api/v1/config/api-keys       # per-provider encrypted keys
 POST /api/v1/resumes/upload      # PDF/DOCX
@@ -99,6 +102,14 @@ GET  /api/v1/resumes/{id}/pdf
 DELETE /api/v1/resumes/{id}
 GET  /api/v1/applications        # Kanban tracker: grouped list (+ POST/PATCH/DELETE/bulk)
 ```
+
+## Authentication
+
+Every router is guarded by `require_user` (`app/auth/deps.py`); public routes are
+`/auth/*` and `GET /health`. Sessions are `HttpOnly` cookies (`rm_at` JWT + rotating
+`rm_rt` refresh family) — tokens never appear in response bodies. `AUTH_ENABLED=false`
+(default) ⇒ synthetic `local` user. When auth is on, non-GET requests need a same-origin
+`Origin` header, and with SMTP configured registration is gated by email verification.
 
 ## Data Flow
 

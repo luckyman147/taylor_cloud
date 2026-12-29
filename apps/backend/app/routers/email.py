@@ -9,6 +9,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from app.config import get_api_keys_from_config, load_config_file
 from app.database import db
 from app.schemas.models import SendEmailResponse, SentEmailResponse
+from app.services.email import resolve_delivery_config
 from app.services.email_sender import (
     EmailAttachment,
     EmailDeliveryConfig,
@@ -64,16 +65,19 @@ async def send_company_email(
     company_id: str = Form(default=""),
     subject: str = Form(...),
     body: str = Form(...),
+    account_id: str | None = Form(default=None),
     attachments: list[UploadFile] | None = File(default=None),
 ) -> SendEmailResponse:
     """Send an outreach email to a company via the configured SMTP account.
 
     Accepts optional file attachments (each up to 5MB). The sender identity
-    and SMTP server are read from the email settings (sender email + app
-    password set in Settings > Email). On success the message snapshot is
-    persisted to the sent-email history (when ``company_id`` is provided).
+    and SMTP server are read from the selected or default email account.
+    On success the message snapshot is persisted to the sent-email history.
     """
-    cfg = _load_delivery_config()
+    try:
+        cfg = await resolve_delivery_config(account_id.strip() if account_id else None)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
     if not cfg.smtp_host or not cfg.sender_email or not cfg.password:
         raise HTTPException(
@@ -122,6 +126,31 @@ async def send_company_email(
         body=body_text,
         attachments=file_attachments,
     )
+
+    # Attach the user HTML signature (career profile) — HTML part only
+    # (+ plain-text fallback). Sanitized again on the way out.
+    try:
+        from app.services.html_signature import (
+            has_signature,
+            sanitize_signature_html,
+            signature_to_text,
+        )
+
+        raw_sig = ""
+        if account_id:
+            account_data = await db.get_email_account(account_id.strip())
+            if account_data and account_data.get("email_signature"):
+                raw_sig = account_data["email_signature"]
+
+        if not raw_sig:
+            profile = await db.get_career_profile()
+            raw_sig = (profile or {}).get("email_signature") or ""
+
+        if has_signature(raw_sig):
+            email.html_signature = sanitize_signature_html(raw_sig)
+            email.text_signature = signature_to_text(email.html_signature)
+    except Exception as exc:  # noqa: BLE001 — signature is optional decoration
+        logger.warning("Failed to load email signature: %s", exc)
 
     try:
         await send_email(cfg, email)

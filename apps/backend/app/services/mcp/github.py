@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import json
 import logging
-from pathlib import Path
 
 import httpx
 
@@ -14,9 +12,6 @@ from app.schemas.job_scraper import JobListing, JobSearchFilters
 from app.services.mcp.base import BaseMCPAdapter
 
 logger = logging.getLogger(__name__)
-
-_token_dir = Path(__file__).resolve().parents[2] / "data"
-_TOKEN_FILE = _token_dir / "github_token.json"
 
 
 class GitHubAdapter(BaseMCPAdapter):
@@ -39,16 +34,6 @@ class GitHubAdapter(BaseMCPAdapter):
     ) -> list[JobListing]:
         """GitHub doesn't have job listings — return empty."""
         return []
-
-
-def _load_token() -> dict | None:
-    """Load stored GitHub token."""
-    try:
-        if _TOKEN_FILE.exists():
-            return json.loads(_TOKEN_FILE.read_text())
-    except Exception:
-        pass
-    return None
 
 
 async def _github_api(url: str, token: str) -> dict | list:
@@ -122,7 +107,11 @@ async def get_matched_repos_for_job(job_keywords: str) -> str:
         Formatted string of matched repos, or empty string if no token/repos.
     """
     try:
-        data = _load_token()
+        # Per-user dispatch (plan §7): the caller's identity resolves the
+        # token (users column when auth is on, legacy file when off).
+        from app.routers.github import _load_token as _stored_token
+
+        data = await _stored_token()
         if not data:
             return ""
         token = data.get("access_token")

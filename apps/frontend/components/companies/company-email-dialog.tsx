@@ -14,7 +14,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ChevronDown, FileText, History, Loader2, Mail, Paperclip, Save, Send, Sparkles, X } from 'lucide-react';
+import {
+  ChevronDown,
+  FileText,
+  History,
+  Loader2,
+  Mail,
+  Paperclip,
+  Save,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import type { Company } from '@/lib/api/companies';
 import { updateCompany } from '@/lib/api/companies';
 import {
@@ -31,16 +42,15 @@ import {
   downloadResumePdf,
   type ResumeListItem,
 } from '@/lib/api/resume';
-import {
-  normalizeTemplateSettings,
-  type TemplateSettings,
-} from '@/lib/types/template-settings';
+import { normalizeTemplateSettings, type TemplateSettings } from '@/lib/types/template-settings';
 import { Dropdown, type DropdownOption } from '@/components/ui/dropdown';
 import { useToast } from '@/components/ui/toast';
 import { useTranslations } from '@/lib/i18n';
 import { useLanguage } from '@/lib/context/language-context';
 import { cn } from '@/lib/utils';
 import { MarkdownToolbar } from '@/components/common/markdown-toolbar';
+import { lsGet, lsRemove, lsSet } from '@/lib/storage';
+import { SenderAccountSelector, useSenderAccounts } from '@/components/common/sender';
 
 interface CompanyEmailDialogProps {
   open: boolean;
@@ -73,7 +83,7 @@ function draftKey(companyId: string): string {
 
 function loadDraft(companyId: string): EmailDraft | null {
   try {
-    const raw = window.localStorage.getItem(draftKey(companyId));
+    const raw = lsGet(draftKey(companyId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as EmailDraft;
     if (!parsed || typeof parsed !== 'object') return null;
@@ -85,7 +95,7 @@ function loadDraft(companyId: string): EmailDraft | null {
 
 function saveDraft(companyId: string, draft: EmailDraft): void {
   try {
-    window.localStorage.setItem(draftKey(companyId), JSON.stringify(draft));
+    lsSet(draftKey(companyId), JSON.stringify(draft));
   } catch {
     // Storage full or private mode — drafts are best-effort.
   }
@@ -93,7 +103,7 @@ function saveDraft(companyId: string, draft: EmailDraft): void {
 
 function clearDraft(companyId: string): void {
   try {
-    window.localStorage.removeItem(draftKey(companyId));
+    lsRemove(draftKey(companyId));
   } catch {
     // Ignore — nothing to do.
   }
@@ -111,7 +121,12 @@ function formatSentAt(iso: string): string {
   });
 }
 
-export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: CompanyEmailDialogProps) {
+export function CompanyEmailDialog({
+  open,
+  onOpenChange,
+  company,
+  onSent,
+}: CompanyEmailDialogProps) {
   const { t } = useTranslations();
   const { contentLanguage } = useLanguage();
   const { showToast } = useToast();
@@ -133,6 +148,12 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
   const [emailConfigLoaded, setEmailConfigLoaded] = useState(false);
   const [senderConfigured, setSenderConfigured] = useState(false);
   const [senderName, setSenderName] = useState('');
+  const {
+    accounts: senderAccounts,
+    selectedAccountId,
+    setSelectedAccountId,
+    isConfigured: senderAccountsConfigured,
+  } = useSenderAccounts();
 
   const [generating, setGenerating] = useState(false);
   const [sending, setSending] = useState(false);
@@ -168,9 +189,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
       fetchEmailConfig()
         .then((cfg) => {
           setSenderName(cfg.sender_name ?? '');
-          setSenderConfigured(
-            Boolean(cfg.smtp_host && cfg.sender_email && cfg.has_password)
-          );
+          setSenderConfigured(Boolean(cfg.smtp_host && cfg.sender_email && cfg.has_password));
         })
         .catch(() => {
           setSenderName('');
@@ -255,6 +274,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
         resume_id: selectedResumeId || null,
         instruction: instruction.trim() || null,
         temperature: 0.7,
+        company_research: company.description?.trim() || null,
       });
       if (result.subject) setSubject(result.subject);
       if (result.body) setBody(result.body);
@@ -309,8 +329,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
           let fullName = senderName;
           try {
             const resumeData = await fetchResume(resumeId);
-            const personalName =
-              resumeData.processed_resume?.personalInfo?.name?.trim();
+            const personalName = resumeData.processed_resume?.personalInfo?.name?.trim();
             if (personalName) fullName = personalName;
             if (resumeData.template_settings) {
               settings = normalizeTemplateSettings(
@@ -324,6 +343,9 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
           const pdfName = `${fullName || 'Resume'} - Resume.pdf`;
           form.append('attachments', pdf, pdfName);
         }
+      }
+      if (selectedAccountId) {
+        form.append('account_id', selectedAccountId);
       }
       await sendCompanyEmail(form);
       setSuccess(true);
@@ -389,9 +411,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
                 <History className="h-4 w-4 text-primary" />
                 {t('companies.emailDialog.historyTitle')}
                 {history.length > 0 && (
-                  <span className="text-xs font-normal text-steel-grey">
-                    ({history.length})
-                  </span>
+                  <span className="text-xs font-normal text-steel-grey">({history.length})</span>
                 )}
               </h3>
             </div>
@@ -456,7 +476,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
             </div>
           )}
 
-          {emailConfigLoaded && !senderConfigured && (
+          {emailConfigLoaded && !(senderConfigured || senderAccountsConfigured) && (
             <div className="rounded-2xl border border-amber-200 bg-[#fbf6e9] p-4 space-y-2">
               <p className="text-sm font-semibold text-amber-800">
                 {t('companies.emailDialog.notConfigured')}
@@ -473,8 +493,15 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
             </div>
           )}
 
-          {emailConfigLoaded && senderConfigured && (
+          {emailConfigLoaded && (senderConfigured || senderAccountsConfigured) && (
             <>
+              <SenderAccountSelector
+                accounts={senderAccounts}
+                selectedAccountId={selectedAccountId}
+                onChange={setSelectedAccountId}
+                disabled={sending}
+              />
+
               <div className="space-y-2">
                 <Label className="text-xs uppercase tracking-wider text-ink-soft">
                   {t('companies.emailDialog.resume')}
@@ -482,22 +509,15 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
                 <Dropdown
                   options={resumes.map((r) => ({
                     id: r.resume_id,
-                    label:
-                      r.title ||
-                      r.filename ||
-                      t('companies.emailDialog.resumeUntitled'),
-                    description: r.is_master
-                      ? t('dashboard.masterResume')
-                      : undefined,
+                    label: r.title || r.filename || t('companies.emailDialog.resumeUntitled'),
+                    description: r.is_master ? t('dashboard.masterResume') : undefined,
                   }))}
                   value={selectedResumeId}
                   onChange={setSelectedResumeId}
                   disabled={resumesLoading || resumes.length === 0}
                   className="w-full"
                 />
-                <p className="text-xs text-steel-grey">
-                  {t('companies.emailDialog.resumeHint')}
-                </p>
+                <p className="text-xs text-steel-grey">{t('companies.emailDialog.resumeHint')}</p>
               </div>
 
               <div className="space-y-2">
@@ -540,9 +560,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
               <div className="space-y-2">
                 <Label className="text-xs uppercase tracking-wider text-ink-soft">
                   {t('companies.emailDialog.recipientName')}
-                  <span className="ml-1 normal-case text-steel-grey">
-                    ({t('common.optional')})
-                  </span>
+                  <span className="ml-1 normal-case text-steel-grey">({t('common.optional')})</span>
                 </Label>
                 <Input
                   value={recipientName}
@@ -584,11 +602,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
                   <Label className="text-xs uppercase tracking-wider text-ink-soft">
                     {t('companies.emailDialog.message')}
                   </Label>
-                  <MarkdownToolbar
-                    textareaRef={bodyTextareaRef}
-                    value={body}
-                    onChange={setBody}
-                  />
+                  <MarkdownToolbar textareaRef={bodyTextareaRef} value={body} onChange={setBody} />
                 </div>
                 <Textarea
                   ref={bodyTextareaRef}
@@ -602,9 +616,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
               <div className="space-y-2">
                 <Label className="text-xs uppercase tracking-wider text-ink-soft">
                   {t('companies.emailDialog.additionalInstructions')}
-                  <span className="ml-1 normal-case text-steel-grey">
-                    ({t('common.optional')})
-                  </span>
+                  <span className="ml-1 normal-case text-steel-grey">({t('common.optional')})</span>
                 </Label>
                 <Textarea
                   value={instruction}
@@ -617,9 +629,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
               <div className="space-y-2">
                 <Label className="text-xs uppercase tracking-wider text-ink-soft">
                   {t('companies.emailDialog.attachment')}
-                  <span className="ml-1 normal-case text-steel-grey">
-                    ({t('common.optional')})
-                  </span>
+                  <span className="ml-1 normal-case text-steel-grey">({t('common.optional')})</span>
                 </Label>
                 <input
                   ref={fileInputRef}
@@ -661,9 +671,7 @@ export function CompanyEmailDialog({ open, onOpenChange, company, onSent }: Comp
               <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-[#e6e3dc] bg-paper-tint px-3 py-2">
                 <span className="flex min-w-0 items-center gap-2 text-sm text-ink">
                   <FileText className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="truncate">
-                    {t('companies.emailDialog.includeResume')}
-                  </span>
+                  <span className="truncate">{t('companies.emailDialog.includeResume')}</span>
                   {includeResume && (
                     <span className="truncate text-xs text-steel-grey">
                       {senderName || 'Resume'} - Resume.pdf

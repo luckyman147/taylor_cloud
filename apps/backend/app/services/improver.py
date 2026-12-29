@@ -8,6 +8,7 @@ from difflib import SequenceMatcher
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from app import llm_cache
 from app.llm import complete_json
 from app.prompts import (
     CRITICAL_TRUTHFULNESS_RULES,
@@ -625,6 +626,10 @@ async def generate_resume_diffs(
 async def extract_job_keywords(job_description: str) -> dict[str, Any]:
     """Extract keywords and requirements from job description.
 
+    Results are memoized on the (sanitized) JD text for an hour, so repeated
+    calls for the same job — including the legacy ``/improve`` and tracker
+    callers — cost one upstream request instead of one per call site.
+
     Args:
         job_description: Raw job description text
 
@@ -635,10 +640,17 @@ async def extract_job_keywords(job_description: str) -> dict[str, Any]:
     sanitized_jd = _sanitize_user_input(job_description)
     prompt = EXTRACT_KEYWORDS_PROMPT.format(job_description=sanitized_jd)
 
-    return await complete_json(
-        prompt=prompt,
-        system_prompt="You are an expert job description analyzer.",
-        schema_type="keywords",
+    async def _extract() -> dict[str, Any]:
+        return await complete_json(
+            prompt=prompt,
+            system_prompt="You are an expert job description analyzer.",
+            schema_type="keywords",
+            max_tokens=1500,  # keyword schema is small; 4096 default was waste
+        )
+
+    return await llm_cache.get_or_compute(
+        llm_cache.make_key("extract_job_keywords", prompt),
+        _extract,
     )
 
 

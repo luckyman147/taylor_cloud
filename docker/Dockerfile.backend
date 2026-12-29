@@ -1,0 +1,74 @@
+# Resume Matcher — backend API image (PostgreSQL-only since Phase 2.5)
+FROM python:3.13-slim-bookworm
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    DATA_DIR=/app/backend/data
+
+# curl (healthcheck) + Playwright/Chromium runtime libs + CJK fonts
+# (Chinese/Japanese/Korean PDF rendering via Playwright).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    libnss3 \
+    libnspr4 \
+    libatk1.0-0 \
+    libatk-bridge2.0-0 \
+    libcups2 \
+    libdrm2 \
+    libxkbcommon0 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxfixes3 \
+    libxrandr2 \
+    libgbm1 \
+    libasound2 \
+    libpango-1.0-0 \
+    libcairo2 \
+    libatspi2.0-0 \
+    libgtk-3-0 \
+    fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app/backend
+
+# --- dependency layer (cached while only app/ source changes) ---------------
+# pyproject.toml alone pins the full dependency set; compile it to a lockfile,
+# install deps, then install the project itself with --no-deps.
+COPY apps/backend/pyproject.toml ./
+RUN pip install --no-cache-dir uv \
+    && uv pip compile pyproject.toml --python /usr/local/bin/python3.13 \
+         --no-header -o /tmp/req.lock \
+    && pip install --no-cache-dir -r /tmp/req.lock \
+    && pip uninstall -y uv \
+    && rm -rf /root/.cache /tmp/req.lock
+
+# Non-root runtime user; data volume lives at DATA_DIR. The headless-shell
+# install sits HERE — before the app COPY — so app/ edits don't invalidate
+# this 111 MB download layer.
+RUN useradd -m -u 1000 appuser \
+    && mkdir -p /app/backend/data \
+    && chown -R appuser:appuser /app/backend
+
+USER appuser
+# Headless shell only (PDF rendering / print flow uses headless launch).
+RUN python -m playwright install --only-shell chromium
+
+# --- application layer ------------------------------------------------------
+USER root
+COPY apps/backend/app ./app
+RUN pip install --no-cache-dir --no-deps . \
+    && chown -R appuser:appuser /app/backend
+
+USER appuser
+
+EXPOSE 8000
+
+VOLUME ["/app/backend/data"]
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=6 \
+    CMD curl -fsS http://127.0.0.1:8000/api/v1/health || exit 1
+
+CMD ["app"]

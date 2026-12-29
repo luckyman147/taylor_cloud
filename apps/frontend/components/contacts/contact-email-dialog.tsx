@@ -36,6 +36,8 @@ import { useTranslations } from '@/lib/i18n';
 import { useLanguage } from '@/lib/context/language-context';
 import { cn } from '@/lib/utils';
 import { MarkdownToolbar } from '@/components/common/markdown-toolbar';
+import { lsGet, lsRemove, lsSet } from '@/lib/storage';
+import { SenderAccountSelector, useSenderAccounts } from '@/components/common/sender';
 
 interface ContactEmailDialogProps {
   open: boolean;
@@ -67,7 +69,7 @@ interface ContactEmailDraft {
 
 function loadDraft(contactId: string): ContactEmailDraft | null {
   try {
-    const raw = window.localStorage.getItem(draftKey(contactId));
+    const raw = lsGet(draftKey(contactId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ContactEmailDraft;
     if (!parsed || typeof parsed !== 'object') return null;
@@ -79,7 +81,7 @@ function loadDraft(contactId: string): ContactEmailDraft | null {
 
 function saveDraft(contactId: string, draft: ContactEmailDraft): void {
   try {
-    window.localStorage.setItem(draftKey(contactId), JSON.stringify(draft));
+    lsSet(draftKey(contactId), JSON.stringify(draft));
   } catch {
     // Storage full or private mode — drafts are best-effort.
   }
@@ -87,7 +89,7 @@ function saveDraft(contactId: string, draft: ContactEmailDraft): void {
 
 function clearDraft(contactId: string): void {
   try {
-    window.localStorage.removeItem(draftKey(contactId));
+    lsRemove(draftKey(contactId));
   } catch {
     // Ignore — nothing to do.
   }
@@ -120,6 +122,12 @@ export function ContactEmailDialog({
   const [emailConfigLoaded, setEmailConfigLoaded] = useState(false);
   const [senderConfigured, setSenderConfigured] = useState(false);
   const [senderName, setSenderName] = useState('');
+  const {
+    accounts: senderAccounts,
+    selectedAccountId,
+    setSelectedAccountId,
+    isConfigured: senderAccountsConfigured,
+  } = useSenderAccounts();
 
   const [generating, setGenerating] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
@@ -334,6 +342,9 @@ export function ContactEmailDialog({
           form.append('attachments', pdf, pdfName);
         }
       }
+      if (selectedAccountId) {
+        form.append('account_id', selectedAccountId);
+      }
       await sendCompanyEmail(form);
       setSuccess(true);
       clearDraft(contact.contact_id);
@@ -398,7 +409,7 @@ export function ContactEmailDialog({
             </div>
           )}
 
-          {emailConfigLoaded && !senderConfigured && (
+          {emailConfigLoaded && !(senderConfigured || senderAccountsConfigured) && (
             <div className="space-y-2 rounded-2xl border border-amber-200 bg-[#fbf6e9] p-4">
               <p className="text-sm font-semibold text-amber-800">
                 {t('companies.emailDialog.notConfigured')}
@@ -415,8 +426,15 @@ export function ContactEmailDialog({
             </div>
           )}
 
-          {emailConfigLoaded && senderConfigured && (
+          {emailConfigLoaded && (senderConfigured || senderAccountsConfigured) && (
             <>
+              <SenderAccountSelector
+                accounts={senderAccounts}
+                selectedAccountId={selectedAccountId}
+                onChange={setSelectedAccountId}
+                disabled={sending}
+              />
+
               <div className="space-y-2">
                 <Label className="text-xs uppercase tracking-wider text-ink-soft">
                   {t('companies.emailDialog.resume')}
